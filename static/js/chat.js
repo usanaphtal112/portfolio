@@ -7,6 +7,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const charCountElement = document.getElementById('charCount');
     const charCounterElement = document.getElementById('charCounter');
 
+    const sendIcon = sendButton.innerHTML;
     let isAwaitingResponse = false;
     let messageCount = 0;
     let currentReplyToken = null;
@@ -16,11 +17,6 @@ document.addEventListener('DOMContentLoaded', function () {
     initializeChat();
 
     function initializeChat() {
-        // Add welcome message on first load
-        setTimeout(() => {
-            addWelcomeMessage();
-        }, 500);
-
         // Setup input handlers
         setupInputHandlers();
     }
@@ -65,18 +61,6 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    function addWelcomeMessage() {
-        const welcomeHtml = `
-            <div class="welcome-message">
-                <span class="emoji">👋</span>
-                <p class="mb-1"><strong>Hi there! I'm Naphtal</strong></p>
-                <small class="text-muted d-block mb-2">AI Engineer & Full Stack Developer</small>
-                <p class="mb-0">Feel free to ask me anything about my work, projects, or just say hello!</p>
-            </div>
-        `;
-        chatMessages.innerHTML = welcomeHtml;
-    }
-
     // Chat button toggle
     if (chatButton) {
         chatButton.addEventListener('click', toggleChat);
@@ -91,24 +75,23 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function openChat() {
-        chatPopup.style.display = 'block';
+        chatPopup.style.display = 'flex';
+        chatButton.setAttribute('aria-expanded', 'true');
+        document.body.classList.add('chat-overlay-active');
+        if (currentReplyToken && !replyCheckInterval) startReplyChecking();
 
         // Focus input after animation
         setTimeout(() => {
-            chatInput.focus();
+            if (chatPopup.style.display === 'flex') chatInput.focus();
         }, 100);
 
-        // Clear welcome message and add proper greeting if no messages yet
-        if (messageCount === 0) {
-            chatMessages.innerHTML = '';
-            setTimeout(() => {
-                appendMessage("👋 Hey there! Great to see you here. What would you like to know about my work or discuss?", 'bot');
-            }, 300);
+        // Keep the conversation when the visitor reopens the chat.
+        if (!chatMessages.childElementCount) {
+            appendMessage("👋 Hi, I'm Naphtal. What would you like to know about my work?", 'bot');
         }
 
         // Handle mobile viewport
         if (window.innerWidth <= 768) {
-            document.body.style.overflow = 'hidden';
             setTimeout(() => {
                 scrollToBottom();
             }, 100);
@@ -117,6 +100,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function closeChat() {
         chatPopup.style.display = 'none';
+        chatButton.setAttribute('aria-expanded', 'false');
+        document.body.classList.remove('chat-overlay-active');
 
         // Stop reply checking when chat is closed
         if (replyCheckInterval) {
@@ -124,10 +109,7 @@ document.addEventListener('DOMContentLoaded', function () {
             replyCheckInterval = null;
         }
 
-        // Restore body scroll on mobile
-        if (window.innerWidth <= 768) {
-            document.body.style.overflow = '';
-        }
+        if (chatPopup.contains(document.activeElement)) chatButton.focus({ preventScroll: true });
     }
 
     // Send message handlers
@@ -180,7 +162,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 // Store reply token if provided
                 if (data.reply_token) {
                     currentReplyToken = data.reply_token;
-                    startReplyChecking();
+                    if (chatPopup.style.display === 'flex') startReplyChecking();
                 }
 
                 // Add follow-up suggestions after first message
@@ -190,12 +172,12 @@ document.addEventListener('DOMContentLoaded', function () {
                     }, 1500);
                 }
             } else {
-                appendMessage("Sorry, there was an issue. Please try again or email me at usanaphtal112@gmail.com", 'bot');
+                appendMessage("Your message couldn't be sent. Please try again or email me at " + chatPopup.dataset.email, 'bot');
             }
         } catch (error) {
             console.error('Chat error:', error);
             hideTypingIndicator();
-            appendMessage("Connection issue! Please email me directly: usanaphtal112@gmail.com", 'bot');
+            appendMessage("Connection issue. Please email me at " + chatPopup.dataset.email, 'bot');
         } finally {
             setLoadingState(false);
         }
@@ -237,9 +219,10 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         }, 5000); // Check every 5 seconds
 
-        // Stop checking after 30 minutes to prevent endless polling
+        // An old timeout must not stop polling for a newer message.
+        const interval = replyCheckInterval;
         setTimeout(() => {
-            if (replyCheckInterval) {
+            if (replyCheckInterval === interval) {
                 clearInterval(replyCheckInterval);
                 replyCheckInterval = null;
             }
@@ -258,7 +241,9 @@ document.addEventListener('DOMContentLoaded', function () {
         const currentTime = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
 
         // Format message (handle line breaks or HTML)
-        const formattedMessage = isHtml ? message : message.replace(/\n/g, '<br>');
+        const plainText = document.createElement('span');
+        plainText.textContent = message;
+        const formattedMessage = isHtml ? message : plainText.innerHTML.replace(/\n/g, '<br>');
 
         let noticeHtml = '';
         if (replyNotice) {
@@ -330,12 +315,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 </div>
             `;
         } else {
-            sendButton.innerHTML = `
-                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16">
-                    <path d="l.5 1.163A1 1 0 0 0 1.97.28l12.868 6.837a1 1 0 0 0 0 1.766L1.969 15.72A1 1 0 0 0 .5 14.836l.713-2.852a.5.5 0 0 0 .02-.183L.5 1.163z"/>
-                    <path d="M5.072 8.5 1.539 2.844l.713 2.852a.5.5 0 0 1-.02.183L5.072 8.5z"/>
-                </svg>
-            `;
+            sendButton.innerHTML = sendIcon;
         }
     }
 
@@ -362,7 +342,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Handle window resize
     window.addEventListener('resize', function() {
-        if (chatPopup.style.display !== 'none') {
+        if (chatPopup.style.display === 'flex') {
             setTimeout(() => {
                 scrollToBottom();
             }, 100);
@@ -372,7 +352,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // Handle orientation change on mobile
     window.addEventListener('orientationchange', function() {
         setTimeout(() => {
-            if (chatPopup.style.display !== 'none') {
+            if (chatPopup.style.display === 'flex') {
                 scrollToBottom();
             }
         }, 500);
@@ -380,7 +360,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Close chat when clicking outside on mobile
     document.addEventListener('click', function(e) {
-        if (window.innerWidth <= 768 && chatPopup.style.display !== 'none') {
+        if (window.innerWidth <= 768 && chatPopup.style.display === 'flex') {
             if (!chatPopup.contains(e.target) && !chatButton.contains(e.target)) {
                 closeChat();
             }
@@ -398,7 +378,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // Keyboard shortcuts
     document.addEventListener('keydown', function(e) {
         // Escape to close chat
-        if (e.key === 'Escape' && chatPopup.style.display !== 'none') {
+        if (e.key === 'Escape' && chatPopup.style.display === 'flex') {
             closeChat();
         }
     });

@@ -1,0 +1,5 @@
+<dl class="metrics" aria-label="Synthetic dataset and quality checks">
+    {% for number, label in project.metrics %}
+        <div><dt>{{ label }}</dt><dd>{{ number }}</dd></div>
+    {% endfor %}
+</dl>

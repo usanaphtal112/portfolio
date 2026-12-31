@@ -16,6 +16,10 @@
     ],
     "routes": [
       {
+        "src": "/static/documents/resume\\.pdf",
+        "dest": "portfolio_project/wsgi.py"
+      },
+      {
         "src": "/static/(.*)",
         "dest": "/static/$1"
       },

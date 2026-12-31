@@ -2,6 +2,7 @@ from django.urls import path
 from .views import (
     HomePageView,
     ProjectListView,
+    ProjectDetailView,
     ResumeView,
     ContactMeView,
     AboutMeView,
@@ -16,7 +17,9 @@ from .views import (
 urlpatterns = [
     path("", HomePageView.as_view(), name="home_views"),
     path("work/", ProjectListView.as_view(), name="project_work"),
+    path("work/<slug:slug>/", ProjectDetailView.as_view(), name="project_detail"),
     path("resume/", ResumeView.as_view(), name="resume_view"),
+    path("static/documents/resume.pdf", ResumeView.as_view(), name="legacy_resume"),
     path("aboutme/", AboutMeView.as_view(), name="aboutme"),
     path("contact/me/", ContactMeView.as_view(), name="contact_me_view"),
     path("project/contact/", ProjectContactView.as_view(), name="project_contact_me"),

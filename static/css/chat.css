@@ -33,7 +33,7 @@
     bottom: 90px;
     right: 20px;
     width: 380px;
-    height: 560px;
+    height: min(560px, 100dvh - 108px);
     display: none;
     z-index: 10000;
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
@@ -64,6 +64,7 @@
 }
 
 #chat2 .card-header h6 {
+    color: white;
     font-size: 14px;
     margin: 0;
     font-weight: 600;
@@ -79,6 +80,7 @@
     border: 1px solid rgba(255, 255, 255, 0.3);
     color: white;
     font-weight: 500;
+    text-decoration: none;
     backdrop-filter: blur(10px);
     transition: all 0.3s ease;
     padding: 8px 12px;
@@ -95,7 +97,8 @@
     background: #f8f9fa;
     padding: 0;
     position: relative;
-    height: 350px;
+    flex: 1 1 0;
+    min-height: 0;
     overflow: hidden;
 }
 
@@ -243,6 +246,10 @@
 }
 
 /* Enhanced textarea styling */
+#chatInput, #chatInput:focus {
+    color: #233147;
+}
+
 #chatInput {
     border: 1px solid #e9ecef !important;
     border-radius: 20px !important;
@@ -265,7 +272,7 @@
 }
 
 #chatInput::placeholder {
-    color: #999 !important;
+    color: #617084 !important;
     font-size: 14px !important;
 }
 
@@ -385,21 +392,23 @@
 /* Mobile Responsiveness */
 @media (max-width: 768px) {
     #chat2 {
-        bottom: 90px;
+        bottom: 16px;
         right: 10px;
         left: 10px;
         width: auto;
         max-width: none;
-        height: 70vh;
+        height: min(75dvh, 100dvh - 100px);
         max-height: 600px;
         border-radius: 12px;
     }
 
+    /* Keep the launcher clear of mobile content and form controls. */
     .chat-button {
-        bottom: 15px;
-        right: 15px;
-        width: 56px;
-        height: 56px;
+        position: static;
+        margin: 0 .8rem 0 auto;
+        width: 40px;
+        height: 40px;
+        box-shadow: none;
     }
 
     .chat-button i {
@@ -417,11 +426,6 @@
 
     #chat2 .card-header small {
         font-size: 10px;
-    }
-
-    #chat2 .card-body {
-        height: calc(70vh - 140px);
-        min-height: 300px;
     }
 
     .chat-messages {
@@ -485,18 +489,11 @@
 /* Extra small screens */
 @media (max-width: 480px) {
     #chat2 {
-        bottom: 80px;
+        bottom: 16px;
         right: 5px;
         left: 5px;
-        height: 75vh;
+        height: min(75dvh, 100dvh - 90px);
         border-radius: 8px;
-    }
-
-    .chat-button {
-        bottom: 10px;
-        right: 10px;
-        width: 50px;
-        height: 50px;
     }
 
     .chat-button i {
@@ -506,10 +503,6 @@
     #chat2 .card-header {
         padding: 8px 10px;
         min-height: 55px;
-    }
-
-    #chat2 .card-body {
-        height: calc(75vh - 130px);
     }
 
     .message-bubble {
@@ -534,16 +527,18 @@
     }
 }
 
-/* Landscape orientation on mobile */
-@media screen and (max-width: 768px) and (orientation: landscape) {
+@media (max-height: 520px) {
     #chat2 {
-        height: 85vh;
+        bottom: 8px;
+        height: calc(100dvh - 16px);
         max-height: none;
     }
+    #chat2 .card-header, #chat2 .card-footer { padding: 8px 12px !important; }
+    #chatInput { max-height: 68px !important; }
+}
 
-    #chat2 .card-body {
-        height: calc(85vh - 140px);
-    }
+@media (max-width: 768px) {
+    .chat-overlay-active { overflow: hidden; }
 }
 
 /* Dark mode support */

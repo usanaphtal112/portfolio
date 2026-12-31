@@ -1,0 +1,14 @@
+{% load static %}
+<div class="visual {{ project.visual }}">
+    {% if project.image %}
+        <img src="{% static project.image %}" width="{{ project.width }}" height="{{ project.height }}" alt="{{ project.alt }}" loading="lazy">
+        {% if project.visual == 'route' %}<span class="caption">Illustrative route map</span>{% endif %}
+    {% else %}
+        <div class="diagram">
+            <div class="diagram-head">{{ project.diagram_title|default:project.title }}</div>
+            {% for label, value in project.diagram %}
+                <div class="diagram-row"><b>{{ label }}</b><span>{{ value }}</span></div>
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="680" height="400" viewBox="0 0 680 400">
+  <title>Potato leaf inside a camera viewfinder</title>
+  <defs>
+    <radialGradient id="field"><stop stop-color="#244c51"/><stop offset="1" stop-color="#203445" stop-opacity="0"/></radialGradient>
+    <pattern id="pixels" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#528c8e"/></pattern>
+    <linearGradient id="green" x1="0" x2="1" y1="1" y2="0">
+      <stop stop-color="#1a6458"/><stop offset=".6" stop-color="#27a684"/><stop offset="1" stop-color="#9ce7a0"/>
+    </linearGradient>
+    <linearGradient id="light" x2="1" y2="0"><stop stop-color="#94dfab" stop-opacity=".02"/><stop offset="1" stop-color="#b4f598" stop-opacity=".48"/></linearGradient>
+    <linearGradient id="scan"><stop stop-color="#73ebbb" stop-opacity="0"/><stop offset=".5" stop-color="#95ffd6"/><stop offset="1" stop-color="#73ebbb" stop-opacity="0"/></linearGradient>
+    <path id="blade" d="M0 0C-14-22-66-35-64-97Q-65-128-31-158Q-12-175 0-195C10-169 45-158 58-119Q78-52 0 0Z"/>
+    <g id="veins" fill="none" stroke="#c5ffd0">
+      <path d="M0-28Q23-37 41-58M0-45Q37-65 55-90M0-66Q38-84 59-116M0-87Q35-108 50-134M0-110Q26-123 41-149M0-133Q26-151 29-159M0-155 15-169"/>
+      <path stroke-width=".7" opacity=".8" d="M16-34 27-35M13-51 37-57m-11 2 18-12M11-71l26-6M21-78l25-9M32-86l24-16M9-92l25-9m-11 0 27-17M9-115l19-7m-5-2 22-15M13-143l14-6m-15-12 7-13"/>
+    </g>
+    <g id="leaf">
+      <use xlink:href="#blade" fill="url(#green)" stroke="#6ed7a6" stroke-width="1.7"/>
+      <path fill="url(#light)" d="M0 0C-14-22-66-35-64-97Q-65-128-31-158Q-12-175 0-195Q-8-115 0 0Z"/>
+      <g opacity=".85" stroke-width="1.4">
+        <use xlink:href="#veins"/>
+        <use xlink:href="#veins" transform="translate(-4 -2) scale(-1 1)"/>
+      </g>
+      <path d="M-2 9Q-8-92 0-190Q-3-97 2 9Z" fill="#ddffbe"/>
+    </g>
+  </defs>
+  <ellipse cx="340" cy="198" rx="320" ry="190" fill="url(#field)"/>
+  <path fill="url(#pixels)" opacity=".45" d="M88 88h504v224H88z"/>
+  <g stroke="#96cabd" stroke-width="1.5" fill="none" opacity=".7">
+    <path d="M144 130v-66h64m264 0h64v66m0 140v66h-64m-264 0h-64v-66"/>
+    <path stroke-dasharray="3 7" opacity=".35" d="M144 200h392M340 64v272"/>
+  </g>
+  <g transform="translate(289 329) rotate(24)">
+    <path fill="none" stroke="#92eeb0" stroke-width="5" d="M0 0q-14-84 0-129"/>
+    <use xlink:href="#leaf" transform="translate(-5 -53) rotate(-87) scale(.68 .6)"/>
+    <use xlink:href="#leaf" transform="translate(-6 -54) rotate(90) scale(.66 .55)"/>
+    <use xlink:href="#leaf" transform="translate(-7 -97) rotate(-60) scale(.82 .82)"/>
+    <use xlink:href="#leaf" transform="translate(-6 -102) rotate(65) scale(.81 .79)"/>
+    <use xlink:href="#leaf" transform="translate(-4 -128) scale(.91 .84)"/>
+  </g>
+  <path d="M66 196h548" stroke="url(#scan)" stroke-width="2"/>
+  <g fill="#132e36" stroke="#a2ffd5" stroke-width="1.6">
+    <circle cx="251" cy="142" r="4.5"/><circle cx="370" cy="180" r="4.5"/><circle cx="413" cy="210" r="4.5"/><circle cx="290" cy="247" r="4.5"/>
+  </g>
+</svg>

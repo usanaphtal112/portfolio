@@ -31,7 +31,7 @@
     }
     .contact-method i {
         font-size: 1.5rem;
-        margin-right: 1rem;
+        margin-right: min(1rem, 3vw);
     }
     .contact-form {
         padding: 3rem;
@@ -114,7 +114,7 @@
                 <p>I'm always open to new opportunities and collaborations. Feel free to reach out!</p>
                 <div class="contact-method">
                     <i class="bi bi-envelope"></i>
-                    <span>usanaphtal112@gmail.com</span>
+                    <a href="mailto:{{ contact_email }}" class="text-reset">{{ contact_email }}</a>
                 </div>
                 <div class="contact-method">
                     <i class="bi bi-telephone"></i>
@@ -125,12 +125,10 @@
                     <span>Kigali, Rwanda</span>
                 </div>
                 <div class="social-icons">
-                    <a href="https://www.linkedin.com/in/usa-naphtal/" target="_blank" rel="noopener noreferrer"><i class="bi bi-linkedin"></i></a>
-                    <a href="https://www.facebook.com/Naphtal112/" target="_blank" rel="noopener noreferrer"><i class="bi bi-facebook"></i></a>
-                    <a href="https://www.instagram.com/naphtal112/" target="_blank" rel="noopener noreferrer"><i class="bi bi-instagram"></i></a>
-                    <a href="https://t.me/awisdomman" target="_blank" rel="noopener noreferrer"><i class="bi bi-telegram"></i></a>
-                    <a href="https://github.com/usanaphtal112" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-github-square"></i></a>
-                    <a href="https://www.kaggle.com/usabyuwera" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-kaggle"></i></a>
+                    <a href="https://www.linkedin.com/in/usa-naphtal/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><i class="bi bi-linkedin"></i></a>
+                    <a href="https://t.me/awisdomman" target="_blank" rel="noopener noreferrer" aria-label="Telegram"><i class="bi bi-telegram"></i></a>
+                    <a href="https://github.com/usanaphtal112" target="_blank" rel="noopener noreferrer" aria-label="GitHub"><i class="fa-brands fa-github-square"></i></a>
+                    <a href="https://www.kaggle.com/usabyuwera" target="_blank" rel="noopener noreferrer" aria-label="Kaggle"><i class="fa-brands fa-kaggle"></i></a>
                     <!-- Hugging Face Icon -->
                     <a href="https://huggingface.co/usanaphtal" target="_blank" rel="noopener noreferrer">
                         <img src="{% static 'images/Hugging Face_idJ6-I79C__0.svg' %}" alt="Hugging Face" class="social-icon-svg">
@@ -141,13 +139,13 @@
                 <form action="{% url 'contact_me_view' %}" method="post">
                     {% csrf_token %}
                     <div class="form-group">
-                        <input type="text" class="form-control" id="name" name="name" placeholder="Your Name" required>
+                        <input type="text" class="form-control" id="name" name="name" placeholder="Your Name" autocomplete="name" aria-label="Your Name" maxlength="100" value="{{ form.name.value|default:'' }}" required>
                     </div>
                     <div class="form-group">
-                        <input type="email" class="form-control" id="email" name="email" placeholder="Your Email" required>
+                        <input type="email" class="form-control" id="email" name="email" placeholder="Your Email" autocomplete="email" aria-label="Your Email" maxlength="320" value="{{ form.email.value|default:'' }}" required>
                     </div>
                     <div class="form-group">
-                        <textarea class="form-control" id="message" name="message" rows="5" placeholder="Your Message" required></textarea>
+                        <textarea class="form-control" id="message" name="message" rows="5" placeholder="Your Message" aria-label="Your Message" maxlength="2000" required>{{ form.message.value|default:'' }}</textarea>
                     </div>
                     <button type="submit" class="btn btn-submit">Send Message</button>
                 </form>

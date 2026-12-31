@@ -1,61 +1,17 @@
 {% extends 'components/base.html' %}
 {% load static %}
 
+{% block page_styles %}<link rel="stylesheet" href="{% static 'css/projects.css' %}">{% endblock %}
 {% block content %}
 <div class="container-fluid mb-5">
     {% include "pages/hero.html" %}
 </div>
-<div class="container-fluid mt-5">
+<div class="showcase-width">
+    {% include "components/work.html" %}
     {% include "pages/services.html" %}
 </div>
-<div class="container">
-    <section class="featured-projects">
-        <h2 class="section-title" style="color:#ffffff;">Featured Projects</h2>
-        {% for project in projectsData|slice:":2" %}
-        <div class="project-card">
-            <div class="row align-items-center">
-                <div class="col-lg-6 {% if forloop.counter|divisibleby:2 %}order-lg-2{% endif %}">
-                    <div class="project-image">
-                        <img src="{% static project.image %}" alt="{{ project.title }} screenshot" loading="lazy">
-                    </div>
-                </div>
-                <div class="col-lg-6 {% if forloop.counter|divisibleby:2 %}order-lg-1{% endif %}">
-                    <h3 class="project-title" style="color:#ffffff;">{{ project.title }}</h3>
-                    <p class="project-description" style="color:#b0b0b0;">{{ project.description }}</p>
-                    {% if project.tools %}
-                    <div class="tools-section">
-                        <div class="tools-container">
-                            {% for tool in project.tools %}
-                            <span class="tool-tag" style="color:#ffffff;">{{ tool }}</span>
-                            {% endfor %}
-                        </div>
-                    </div>
-                    {% endif %}
-                    <div class="project-actions">
-                        {% if project.testLink and project.testLink != "#" %}
+{% endblock %}
 
-                        <a href="{{ project.testLink }}" target="_blank" rel="noopener noreferrer"
-                            class="btn-action btn-secondary-action">
-                            <i class="bi bi-eye"></i>
-                            Live Demo
-                        </a>
-                        {% endif %}
-                        {% if project.repositoryLink and project.repositoryLink != "#" %}
-                        <a href="{{ project.repositoryLink }}" target="_blank" rel="noopener noreferrer"
-                           class="btn-action btn-tertiary-action"
-                           style="color:#007bff;border:2px solid #007bff;">
-                            <i class="bi bi-github"></i>
-                            Source Code
-                        </a>
-                        {% endif %}
-                    </div>
-                </div>
-            </div>
-        </div>
-        {% endfor %}
-        <div class="view-more-projects" style="text-align:center; margin-top:2rem;">
-            <a href="{% url 'project_work' %}" class="btn-action btn-secondary-action">View More Projects</a>
-        </div>
-    </section>
-</div>
+{% block extra_js %}
+<script defer src="{% static 'js/projects.js' %}"></script>
 {% endblock %}

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="680" height="400" viewBox="0 0 680 400">
+  <title>Transcribed speech becomes a task list</title>
+  <defs>
+    <linearGradient id="action">
+      <stop stop-color="#5aafff"/><stop offset=".55" stop-color="#9c99ff"/><stop offset="1" stop-color="#c2aeff"/>
+    </linearGradient>
+    <pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#667cae"/>
+    </pattern>
+    <g id="task">
+      <circle cx="0" cy="0" r="14" fill="#283758" stroke="#aeacff" stroke-width="2"/>
+      <path d="m-6 0 4 4 9-10" stroke="#d3d1ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <path d="M34-4H162" stroke="#aeb6ee" stroke-width="6" stroke-linecap="round"/>
+      <path d="M34 11H110" stroke="#515e85" stroke-width="5" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <path fill="url(#dots)" opacity=".45" d="M50 62h580v260H50z"/>
+  <g stroke="#526091" stroke-width="2" stroke-dasharray="5 5" fill="none">
+    <path d="M313 200c55 0 28-86 104-86M313 200h104M313 200c55 0 28 86 104 86"/>
+  </g>
+  <path fill="none" stroke="url(#action)" stroke-width="7" stroke-linecap="round" d="M63 195v10m12-19v28m12-37v46m12-62v78m12-86v94m12-72v50m12-41v32m12-53v74m12-106v138m12-157v176m12-148v120m12-90v60m12-49v38m12-72v106m12-117v128m12-110v92m12-71v50m12-38v26m12-18v10m12-12v14m12-10v6"/>
+  <use xlink:href="#task" x="432" y="114"/>
+  <use xlink:href="#task" x="432" y="200"/>
+  <use xlink:href="#task" x="432" y="286"/>
+</svg>

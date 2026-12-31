@@ -1,0 +1,76 @@
+{% load static %}
+<section id="work" class="portfolio-work featured-projects{% if archive %} archive{% endif %}" aria-labelledby="work-title">
+    <div class="work-heading">
+        {% if archive %}
+            <h1 class="showcase-title" id="work-title">My work<span>.</span></h1>
+        {% else %}
+            <h2 class="showcase-title" id="work-title">Selected work<span>.</span></h2>
+        {% endif %}
+        <label class="filter-picker">
+            <svg viewBox="0 0 22 20" aria-hidden="true"><path d="M1 4h20M5 10h12M8 16h6"/></svg>
+            <select aria-label="Filter projects" id="project-filter">
+                {% for key, label in filters.items %}
+                    <option value="{{ key }}"{% if role == key %} selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            <svg viewBox="0 0 22 20" aria-hidden="true"><path d="m5 7 6 6 6-6"/></svg>
+        </label>
+        <p id="count" aria-live="polite" aria-atomic="true">{{ count }} project{{ count|pluralize }}</p>
+        <div class="layouts" role="group" aria-label="Project layout">
+            <a data-layout="grid" aria-label="Showcase view" title="Showcase view" href="?role={{ role }}#work"{% if not is_list %} aria-current="true"{% endif %}>
+                <svg viewBox="0 0 22 20" aria-hidden="true"><path d="M2 4h8M2 9h6M2 14h8M14 4h6v11h-6z"/></svg>
+                <span>Showcase</span>
+            </a>
+            <a data-layout="list" aria-label="Index view" title="Index view" href="?role={{ role }}&amp;layout=list#work"{% if is_list %} aria-current="true"{% endif %}>
+                <svg viewBox="0 0 22 20" aria-hidden="true"><path d="M2 4h2M8 4h12M2 10h2M8 10h12M2 16h2M8 16h12"/></svg>
+                <span>Index</span>
+            </a>
+        </div>
+    </div>
+    <nav class="filters" aria-label="Filter projects">
+        {% for key, label in filters.items %}
+            <a data-role="{{ key }}" href="?role={{ key }}{% if is_list %}&amp;layout=list{% endif %}#work"{% if role == key %} aria-current="true"{% endif %}>{{ label }}</a>
+        {% endfor %}
+    </nav>
+    <div id="projects" class="{% if is_list %}list{% else %}showcase{% endif %}">
+        {% for project in projects %}
+            <article id="{{ project.slug }}" class="project" tabindex="-1"{% if not project.visible %} hidden{% endif %}>
+                <div class="ordinal" aria-hidden="true"></div>
+                <div class="kicker">{{ project.category }}</div>
+                {% if archive %}<h2>{{ project.title }}</h2>{% else %}<h3>{{ project.title }}</h3>{% endif %}
+                <p class="summary">{{ project.summary }}</p>
+                {% include 'components/tools.html' %}
+                <div class="project-links">
+                    <a href="{% url 'project_detail' project.slug %}" class="case-link" aria-haspopup="dialog">
+                        <span class="case-label">Read case study</span><span class="visually-hidden"> for {{ project.title }}</span>
+                        <svg viewBox="0 0 26 18" aria-hidden="true"><path d="M1 9h23M17 2l7 7-7 7"/></svg>
+                    </a>
+                    {% if project.source %}<a class="external" href="{{ project.source }}" target="_blank" rel="noopener noreferrer">Source code <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>{% endif %}
+                    {% if project.docs %}<a class="external" href="{{ project.docs }}" target="_blank" rel="noopener noreferrer">API docs <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>{% endif %}
+                    {% if project.demo %}<a class="external" href="{{ project.demo }}" target="_blank" rel="noopener noreferrer">Demo <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>{% endif %}
+                </div>
+                <div class="project-art">
+                    {% if project.artwork %}
+                        <img src="{% static project.artwork %}" width="680" height="400" alt=""{% if not archive or not forloop.first %} loading="lazy"{% endif %}>
+                    {% else %}
+                        {% include 'components/visual.html' %}
+                    {% endif %}
+                </div>
+                <template>{% include 'components/case_body.html' with in_dialog=True %}</template>
+            </article>
+        {% endfor %}
+    </div>
+    {% if not archive %}
+        <div class="view-more-projects">
+            <a href="{% url 'project_work' %}?layout=list">View project index <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+        </div>
+    {% endif %}
+    {{ catalog|json_script:"catalog" }}
+    <dialog id="case-dialog" aria-labelledby="case-title">
+        <div class="dialog-head">
+            <button type="button" aria-label="Close case study" autofocus><i class="bi bi-arrow-left" aria-hidden="true"></i> Back to work</button>
+            <span class="kicker"></span>
+        </div>
+        <div class="case-content"></div>
+    </dialog>
+</section>

@@ -132,21 +132,23 @@
             <div class="col-lg-6 fadeIn">
                 <div class="greeting mb-2">Hi, I'm Naphtal 👋</div>
                 <h1 class="display-4 fw-bold mb-4">
-                    <span class="highlight">AI Engineer</span> &<br>
-                    <span class="highlight">Full Stack Developer</span>
+                    <span class="highlight">Data Analyst</span> &amp;<br>
+                    <span class="highlight">Analytics Engineer</span>
                 </h1>
                 <p class="lead mb-4">
-                    I'm a developer specializing in data analytics, machine learning, and web development. I focus on building scalable applications, deploying predictive models, and turning data into actionable insights to deliver impactful solutions.
+                    At Zipline in Kigali, I use Python, SQL and Snowflake to spot gaps in image and video annotations. I automate reports that help teams improve the data they use to train computer vision models.
                 </p>
                 <div class="mb-4">
-                    <a href="#" onclick="scrollToFeaturedProjects(); return false;" class="btn btn-outline-primary btn-custom me-2">
+                    <a href="#work" onclick="scrollToFeaturedProjects(); return false;" class="btn btn-outline-primary btn-custom me-2">
                         <i class="bi bi-arrow-down-circle me-1"></i>
                         Check out my work
                     </a>
-                    <a href="{% static 'documents/resume.pdf' %}" target="_blank" rel="noopener noreferrer" class="btn btn-resume btn-custom">
-                        <i class="bi bi-download me-1"></i>
+                    {% if resume_url %}
+                    <a href="{{ resume_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-resume btn-custom">
+                        <i class="bi bi-file-earmark-text me-1"></i>
                         View Resume
                     </a>
+                    {% endif %}
                 </div>
             </div>
             <div class="col-lg-6 fadeIn">
@@ -163,7 +165,7 @@ function scrollToFeaturedProjects() {
     const featuredSection = document.querySelector('.featured-projects');
     if (featuredSection) {
         featuredSection.scrollIntoView({
-            behavior: 'smooth',
+            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
             block: 'start'
         });
     }

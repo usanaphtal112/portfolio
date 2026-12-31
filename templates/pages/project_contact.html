@@ -1,0 +1,28 @@
+{% extends 'components/base.html' %}
+
+{% block title %}Project Inquiry - Naphtal USABYUWERA{% endblock %}
+{% block content %}
+<section class="container pt-5 mt-5">
+    <h1 class="section-title text-white fs-2">Project Inquiry</h1>
+    <form method="post" class="mx-auto col-lg-6" data-bs-theme="dark">
+        {% csrf_token %}
+        <div class="mb-3">
+            <label for="id_project" class="form-label">Project of Interest</label>
+            <input id="id_project" name="project" value="{{ form.project.value|default:'' }}" class="form-control" maxlength="255" {% if form.project.value %}readonly{% endif %}>
+            {{ form.project.errors }}
+        </div>
+        {% for field in form.visible_fields %}
+        <div class="mb-3">
+            {{ field.label_tag }}
+            {% if field.name == 'message' %}
+            <textarea id="{{ field.auto_id }}" name="message" class="form-control" rows="5" maxlength="2000" required>{{ field.value|default:'' }}</textarea>
+            {% else %}
+            <input id="{{ field.auto_id }}" name="{{ field.name }}" class="form-control" type="{{ field.field.widget.input_type }}" value="{{ field.value|default:'' }}" maxlength="{{ field.field.max_length }}" required>
+            {% endif %}
+            {{ field.errors }}
+        </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary py-2 px-4">Send Message</button>
+    </form>
+</section>
+{% endblock %}

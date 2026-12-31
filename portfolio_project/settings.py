@@ -66,6 +66,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "portfolio.assets.site_context",
             ],
         },
     },
@@ -120,6 +121,13 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.0/howto/static-files/
 
 STATIC_URL = "static/"
+# A single local file, published with a stable, readable download name.
+PUBLIC_RESUME = "documents/Naphtal-Usabyuwera-Resume.pdf"
+CONTACT_EMAIL = "usanaphtal112@gmail.com"
+STATICFILES_FINDERS = [
+    "portfolio.assets.PublicAssetFinder",
+    "django.contrib.staticfiles.finders.AppDirectoriesFinder",
+]
 STATICFILES_DIRS = (os.path.join(BASE_DIR, "static"),)
 STATIC_ROOT = os.path.join(BASE_DIR, "staticfiles_build", "static")
 

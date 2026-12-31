@@ -1,0 +1,18 @@
+{% extends 'components/base.html' %}
+{% load static %}
+
+{% block title %}{{ project.title }} - Naphtal USABYUWERA{% endblock %}
+{% block description %}{{ project.summary }}{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{% static 'css/projects.css' %}">{% endblock %}
+{% block content %}
+<article class="showcase-width portfolio-work case-page">
+    <a id="back-to-work" href="{% url 'project_work' %}#{{ project.slug }}"><i class="bi bi-arrow-left"></i> Back to work</a>
+    <div class="case-content">
+        {% include 'components/case_body.html' with in_dialog=False %}
+    </div>
+</article>
+{% endblock %}
+
+{% block extra_js %}
+<script defer src="{% static 'js/projects.js' %}"></script>
+{% endblock %}

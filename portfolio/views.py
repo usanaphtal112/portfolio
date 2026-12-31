@@ -1,16 +1,18 @@
 from django.views.generic import TemplateView
 from django.views import View
-from django.core.mail import send_mail
+from django.core.mail import EmailMessage
 from django.contrib import messages
 from django.shortcuts import redirect, render
 import requests
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 from django.conf import settings
 import uuid
 import json
 from datetime import datetime, timedelta
+from .assets import resume_url
+from .catalog import BY_SLUG, work_context
 from .forms import ContactForm
 
 ACTIVE_REPLY_SESSIONS = {}
@@ -18,47 +20,32 @@ ACTIVE_REPLY_SESSIONS = {}
 
 class HomePageView(TemplateView):
     template_name = "components/home.html"
-    json_file_path = "projects.json"
+    archive = False
 
     def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        with open(self.json_file_path, "r") as f:
-            projects_data = json.load(f)
-        # Limiting projects to display on the home page
-        context["projectsData"] = projects_data[:2]
-        return context
+        return work_context(self.request.GET, self.archive)
 
 
-class ProjectListView(TemplateView):
+class ProjectListView(HomePageView):
     template_name = "pages/project.html"
-    json_file_path = "projects.json"
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        with open(self.json_file_path, "r") as f:
-            projects_data = json.load(f)
-        # Limiting projects to display on the home page
-        context["projectsData"] = projects_data
-        return context
+    archive = True
 
 
-# class ResumeView(TemplateView):
-#     template_name = "pages/resume.html"
+class ProjectDetailView(TemplateView):
+    template_name = "pages/case.html"
 
-
-from django.http import FileResponse
-import os
+    def get_context_data(self, slug, **kwargs):
+        if slug not in BY_SLUG:
+            raise Http404
+        return {"project": BY_SLUG[slug]}
 
 
 class ResumeView(View):
-    def get(self, request, *args, **kwargs):
-        # Locate the file
-        file_path = os.path.join(settings.BASE_DIR, "static", "documents", "resume.pdf")
-
-        # Open as binary and return as FileResponse
-        response = FileResponse(open(file_path, "rb"), content_type="application/pdf")
-        response["Content-Disposition"] = 'attachment; filename="resume.pdf"'
-        return response
+    def get(self, request):
+        url = resume_url()
+        if not url:
+            raise Http404
+        return redirect(url)
 
 
 class AboutMeView(TemplateView):
@@ -67,6 +54,7 @@ class AboutMeView(TemplateView):
 
 class ContactMeView(View):
     template_name = "pages/contactme.html"
+    success_url = "contact_me_view"
 
     def get(self, request):
         form = ContactForm()
@@ -75,79 +63,51 @@ class ContactMeView(View):
     def post(self, request):
         form = ContactForm(request.POST)
         if form.is_valid():
-            name = form.cleaned_data["name"]
-            email = form.cleaned_data.get("email", "")
-            message = form.cleaned_data["message"]
-
-            # Send email
-            send_mail(
-                subject=f"Portifolio New Contact Form Submission from {name}",
-                message=f"Name: {name}\nEmail: {email}\nMessage: {message}",
-                from_email=email,
-                recipient_list=["usanaphtal112@gmail.com"],
-                fail_silently=False,
-            )
-
-            messages.success(request, "Your message has been sent successfully!")
-            return redirect("contact_me_view")
-        else:
-            messages.error(
-                request, "There was an error with your submission. Please try again."
-            )
-
-        return render(request, self.template_name, {"form": form})
-
-
-class ProjectContactView(View):
-    template_name = "pages/project.html"
-
-    def get(self, request):
-        form = ContactForm()
-        return render(request, self.template_name, {"form": form})
-
-    def post(self, request):
-        form = ContactForm(request.POST)
-        if form.is_valid():
-            # Extract form data
-            project = form.cleaned_data.get("project", "Not specified")
             name = form.cleaned_data["name"]
             email = form.cleaned_data["email"]
-            message = form.cleaned_data["message"]
-
-            # Construct email body
-            email_body = (
-                f"You have received a new contact form submission:\n\n"
-                f"Project: {project}\n"
-                f"Name: {name}\n"
-                f"Email: {email}\n\n"
-                f"Message:\n{message}"
+            project = form.cleaned_data.get("project")
+            subject = f"Portfolio inquiry from {name}"
+            body = (
+                f"Name: {name}\nEmail: {email}\nMessage: {form.cleaned_data['message']}"
             )
+            if project:
+                subject = f"Project inquiry - {project}"
+                body = f"Project: {project}\n{body}"
 
+            # Send from the configured mailbox, with the visitor as the reply target.
+            message = EmailMessage(
+                subject=subject,
+                body=body,
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                to=[settings.CONTACT_EMAIL],
+                reply_to=[email],
+            )
             try:
-                # Send email
-                send_mail(
-                    subject=f"Contact Form Submission - {project}",
-                    message=email_body,
-                    from_email=email,
-                    recipient_list=["usa.naphtal@gmail.com"],
-                    fail_silently=False,
-                )
-                # Success message and redirect
-                messages.success(request, "Your message has been sent successfully!")
-                return redirect("project_work")
-            except Exception as e:
-                # Error message
-                messages.error(
-                    request, "Failed to send your message. Please try again."
-                )
+                sent = message.send()
+            except (OSError, ValueError):
+                sent = False
 
+            if sent:
+                messages.success(request, "Your message has been sent successfully!")
+                return redirect(self.success_url)
+            messages.error(
+                request,
+                f"Your message could not be sent. Please try again or email {settings.CONTACT_EMAIL}.",
+            )
         else:
-            # Form validation failed
             messages.error(
                 request, "There was an error with your submission. Please try again."
             )
+        return render(request, self.template_name, {"form": form})
 
-        # Re-render the page with the form and errors
+
+class ProjectContactView(ContactMeView):
+    template_name = "pages/project_contact.html"
+    success_url = "project_work"
+
+    def get(self, request):
+        project = BY_SLUG.get(request.GET.get("project"))
+        form = ContactForm(initial={"project": project["title"] if project else ""})
         return render(request, self.template_name, {"form": form})
 
 
@@ -209,7 +169,7 @@ def send_telegram_message(message, user_info=None, reply_token=None):
     """
 
     url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
-    data = {"chat_id": chat_id, "text": formatted_message, "parse_mode": "HTML"}
+    data = {"chat_id": chat_id, "text": formatted_message}
 
     try:
         response = requests.post(url, data=data, timeout=10)
@@ -244,13 +204,14 @@ def handle_chat_message(request):
         # Send to Telegram with reply link
         telegram_response = send_telegram_message(message, user_info, reply_token)
 
-        # You can also send an email as backup
-        # send_email_notification(message, user_info, reply_token)
+        if not telegram_response or not telegram_response.get("ok"):
+            ACTIVE_REPLY_SESSIONS.pop(reply_token, None)
+            return JsonResponse({"error": "Message delivery failed"}, status=503)
 
         return JsonResponse(
             {
                 "success": True,
-                "bot_response": "Thanks for your message! I'll get back to you soon. You can also reach me directly at usanaphtal112@gmail.com",
+                "bot_response": f"Thanks for your message! I'll get back to you soon. You can also reach me directly at {settings.CONTACT_EMAIL}",
                 "reply_token": reply_token,
             }
         )

@@ -1,0 +1,40 @@
+{% load static %}
+{% if in_dialog %}
+    <h2 id="case-title">{{ project.title }}</h2>
+{% else %}
+    <p class="kicker">{{ project.category }}</p>
+    <h1>{{ project.title }}</h1>
+{% endif %}
+<p class="case-intro">{{ project.summary }}</p>
+<p class="case-status">{{ project.status }}</p>
+{% include 'components/tools.html' %}
+{% if project.metrics %}{% include 'components/metrics.html' %}{% endif %}
+{% with heading=in_dialog|yesno:"h3,h2" %}
+    <{{ heading }}>The problem</{{ heading }}>
+    <p>{{ project.problem }}</p>
+    <{{ heading }}>My contribution</{{ heading }}>
+    <p>{{ project.contribution }}</p>
+    <{{ heading }}>How it works</{{ heading }}>
+    <p>{{ project.decision }}</p>
+    {% if project.flow %}
+        <ol class="flow">{% for step in project.flow %}<li>{{ step }}</li>{% endfor %}</ol>
+    {% endif %}
+    {% if project.image %}
+        <a class="enlarge" href="{% static project.image %}" target="_blank" rel="noopener noreferrer">
+            {% include 'components/visual.html' %}
+            <span>Open full image <i class="bi bi-arrow-up-right" aria-hidden="true"></i></span>
+        </a>
+    {% else %}
+        {% include 'components/visual.html' %}
+    {% endif %}
+    <{{ heading }}>Evidence</{{ heading }}>
+    <p>{{ project.evidence }}</p>
+    <{{ heading }}>Limitations</{{ heading }}>
+    <p>{{ project.limitations }}</p>
+{% endwith %}
+<div class="project-actions">
+    {% if project.source %}<a href="{{ project.source }}" target="_blank" rel="noopener noreferrer">View source code <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>{% endif %}
+    {% if project.docs %}<a href="{{ project.docs }}" target="_blank" rel="noopener noreferrer">API documentation <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>{% endif %}
+    {% if project.demo %}<a href="{{ project.demo }}" target="_blank" rel="noopener noreferrer">View demo <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>{% endif %}
+    <a href="{% url 'project_contact_me' %}?project={{ project.slug }}">Ask about this project <span aria-hidden="true">→</span></a>
+</div>

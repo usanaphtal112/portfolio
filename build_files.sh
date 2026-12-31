@@ -21,6 +21,6 @@ echo "Migrating the Databases........."
 # python3 manage.py migrate --noinput
 
 echo "Collect static files"
-python3 manage.py collectstatic --noinput
+python3 manage.py collectstatic --noinput --clear
 
 echo "--------------END OF BUILD-----------"

@@ -2,3 +2,9 @@
 .env
 __pycache__/
 db.sqlite3
+staticfiles_build/
+.vercel/
+
+# Only the designated portfolio PDF belongs in Git.
+static/documents/*
+!static/documents/Naphtal-Usabyuwera-Resume.pdf

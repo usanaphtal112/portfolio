@@ -1,0 +1,9 @@
+.venv/
+.env
+.env.*
+staticfiles_build/
+static/documents/*
+!static/documents/Naphtal-Usabyuwera-Resume.pdf
+**/__pycache__/
+db.sqlite3
+templates/pages/*resume*.html
