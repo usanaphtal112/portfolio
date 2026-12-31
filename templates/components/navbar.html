@@ -36,11 +36,11 @@
                 <li class="nav-item"><a class="nav-link" href="{% url 'home_views' %}">Home</a></li>
                 <li class="nav-item"><a class="nav-link" href="{% url 'aboutme' %}">About Me</a></li>
                 <li class="nav-item"><a class="nav-link" href="{% url 'project_work' %}"{% if archive or project.slug %} aria-current="page"{% endif %}>Work</a></li>
-                {% if resume_url %}
+                <!-- {% if resume_url %}
                 <li class="nav-item">
                     <a class="nav-link" href="{{ resume_url }}" download>Download Resume</a>
                 </li>
-                {% endif %}
+                {% endif %} -->
                 <li class="nav-item"><a class="nav-link" href="{% url 'contact_me_view' %}">Contact</a></li>
             </ul>
             <a class="btn btn-primary ms-3" href="mailto:{{ contact_email }}">

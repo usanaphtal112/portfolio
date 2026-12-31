@@ -1,5 +1,6 @@
 .venv/
 .env
+.status-editor-key
 __pycache__/
 db.sqlite3
 staticfiles_build/

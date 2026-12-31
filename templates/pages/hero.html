@@ -153,7 +153,23 @@
             </div>
             <div class="col-lg-6 fadeIn">
                 <div class="profile-image-container">
-                    <img src="{% static 'images/myprofile.png' %}" alt="Naphtal USABYUWERA" class="profile-image">
+                    <div class="profile-status">
+                        {% if updates %}
+                        <button type="button" class="status-launch" aria-haspopup="dialog" aria-controls="status-viewer" aria-label="View Naphtal’s status" disabled>
+                            <span class="status-portrait">
+                                <svg class="status-ring" aria-hidden="true" viewBox="0 0 200 200"></svg>
+                        {% endif %}
+                                <img src="{% static 'images/myprofile.png' %}" alt="Naphtal USABYUWERA" class="profile-image">
+                        {% if updates %}
+                            </span>
+                        </button>
+                        {% endif %}
+                        {% if can_edit_status %}
+                            <a class="status-manage" href="{% url 'status_editor' %}" title="Manage statuses on this computer" aria-label="Manage my statuses">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>
+                            </a>
+                        {% endif %}
+                    </div>
                 </div>
             </div>
         </div>

@@ -13,7 +13,7 @@
     justify-content: center;
     cursor: pointer;
     box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
-    transition: all 0.3s ease;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
     z-index: 1000;
     border: none;
 }
@@ -392,7 +392,7 @@
 /* Mobile Responsiveness */
 @media (max-width: 768px) {
     #chat2 {
-        bottom: 16px;
+        bottom: calc(16px + env(safe-area-inset-bottom));
         right: 10px;
         left: 10px;
         width: auto;
@@ -402,13 +402,16 @@
         border-radius: 12px;
     }
 
-    /* Keep the launcher clear of mobile content and form controls. */
     .chat-button {
-        position: static;
-        margin: 0 .8rem 0 auto;
-        width: 40px;
-        height: 40px;
-        box-shadow: none;
+        right: calc(16px + env(safe-area-inset-right));
+        bottom: calc(16px + env(safe-area-inset-bottom));
+        width: 48px;
+        height: 48px;
+    }
+
+    .chat-button[aria-expanded="true"],
+    body:has(main :is(input, textarea, select):focus) .chat-button {
+        display: none;
     }
 
     .chat-button i {
@@ -489,7 +492,7 @@
 /* Extra small screens */
 @media (max-width: 480px) {
     #chat2 {
-        bottom: 16px;
+        bottom: calc(16px + env(safe-area-inset-bottom));
         right: 5px;
         left: 5px;
         height: min(75dvh, 100dvh - 90px);

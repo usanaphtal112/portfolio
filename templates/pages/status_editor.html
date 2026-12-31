@@ -1,0 +1,109 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>My status · Naphtal Usabyuwera</title>
+    <link rel="icon" type="image/png" href="{% static 'images/naphtal-logo.png' %}">
+    <link rel="stylesheet" href="{% static 'css/status_editor.css' %}">
+</head>
+<body>
+    <header>
+        <a href="{% url 'home_views' %}">← Back to portfolio</a>
+        {% if locked %}
+            <span>Local editor</span>
+        {% else %}
+            <form method="post" action="{% url 'status_editor' %}">
+                {% csrf_token %}
+                <button type="submit" name="action" value="lock">Lock editor</button>
+            </form>
+        {% endif %}
+    </header>
+    <main>
+        {% if locked %}
+        <section class="unlock">
+            <h1>Private status editor</h1>
+            <p>Open <code>.status-editor-key</code> in your portfolio folder. Copy the key into the box below and keep it private.</p>
+            <form method="post" action="{% url 'status_editor' %}">
+                {% csrf_token %}
+                <label for="owner-key">Owner key</label>
+                <input type="password" id="owner-key" name="owner_key" autocomplete="current-password" required>
+                {% if request.method == "POST" %}
+                    <p class="errorlist" role="alert">Editor locked. Check your key and try again.</p>
+                {% endif %}
+                <div class="actions">
+                    <button type="submit" name="action" value="unlock">Unlock editor</button>
+                </div>
+            </form>
+        </section>
+        {% else %}
+        <h1>My status</h1>
+        <p>Save changes on this computer. Publish them with your next Vercel deployment.</p>
+        {% for message in messages %}
+            <p class="notice" role="status">{{ message }} <a href="{% url 'home_views' %}#hero-section">Preview on my profile →</a></p>
+        {% endfor %}
+        <div class="columns">
+            <section>
+                <h2>{% if current %}Edit status{% else %}Add a status{% endif %}</h2>
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    {{ form.non_field_errors }}
+                    <label for="{{ form.project.id_for_label }}">What do you want to share?</label>
+                    {{ form.project }}{{ form.project.errors }}
+                    <small>Choose a project to use its artwork, title and summary. You can replace any of them below.</small>
+
+                    <label for="{{ form.title.id_for_label }}">Title</label>
+                    {{ form.title }}{{ form.title.errors }}
+                    <label for="{{ form.text.id_for_label }}">Message <span>Up to 300 characters</span></label>
+                    {{ form.text }}{{ form.text.errors }}
+                    <label for="{{ form.photo.id_for_label }}">Photo <span>Optional</span></label>
+                    {{ form.photo }}{{ form.photo.errors }}
+                    {% if current.photo %}
+                        <label class="clear">{{ form.clear_photo }} Remove the existing photo</label>
+                    {% endif %}
+                    <small>JPEG, PNG or WebP up to 3 MB. Only choose photos you want to make public.</small>
+
+                    <label for="{{ form.lifetime.id_for_label }}">Show for</label>
+                    {{ form.lifetime }}{{ form.lifetime.errors }}
+                    <small>The 24-hour timer starts each time you save.</small>
+                    <div class="actions">
+                        <button type="submit">{% if current %}Save changes{% else %}Save status{% endif %}</button>
+                        {% if current %}<a href="{% url 'status_editor' %}">Cancel</a>{% endif %}
+                    </div>
+                </form>
+            </section>
+            <section>
+                <h2>Saved statuses</h2>
+                <p>Visitors see the most recently saved update first.</p>
+                <ul class="updates">
+                    {% for item in updates %}
+                        <li{% if item.id == current.id %} aria-current="true"{% endif %}>
+                            {% if item.image and not item.expired %}
+                                <img src="{{ item.image }}" alt="">
+                            {% else %}
+                                <span class="initial" aria-hidden="true">{{ item.kind|first }}</span>
+                            {% endif %}
+                            <div>
+                                <strong>{{ item.title|default:item.text|truncatechars:75 }}</strong>
+                                <small>{{ item.kind }} · {% if item.expired %}Expired{% elif item.ends_at %}Expires in {{ item.ends_at|timeuntil }}{% else %}Until removed{% endif %}</small>
+                                <div class="links">
+                                    <a href="?edit={{ item.id|urlencode }}">Edit</a>
+                                    <form method="post" action="?edit={{ item.id|urlencode }}" onsubmit="return confirm('Remove this status and its uploaded photo from the local portfolio?')">
+                                        {% csrf_token %}
+                                        <button type="submit" name="action" value="delete">Remove</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </li>
+                    {% empty %}
+                        <li>No updates yet. Your profile photo will show a ring when you add one.</li>
+                    {% endfor %}
+                </ul>
+            </section>
+        </div>
+        {% endif %}
+    </main>
+</body>
+</html>

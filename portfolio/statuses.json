@@ -1,0 +1,12 @@
+[
+  {
+    "id": "fleet",
+    "project": "ev-logistics",
+    "text": "Where do deliveries run late? I used a million simulated orders to compare electric fleets across cities."
+  },
+  {
+    "id": "leaf",
+    "project": "potato-leaf-classifier",
+    "text": "Can a phone classify a potato leaf without uploading a photo? I trained a compact model to do the prediction on the device."
+  }
+]

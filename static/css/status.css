@@ -1,0 +1,193 @@
+/* The existing portrait remains in place when there are no active updates. */
+.profile-status {
+    position: relative;
+    max-width: 100%;
+    text-align: center;
+}
+.status-launch {
+    display: block;
+    width: 100%;
+    border: 0;
+    background: none;
+    padding: 0;
+    color: white;
+}
+.status-launch:disabled { cursor: default; }
+.status-launch:disabled .status-ring { display: none; }
+.profile-status:has(.status-launch:enabled) { width: min(100%, 450px); }
+.status-launch:enabled .status-portrait {
+    display: grid;
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1;
+    place-items: center;
+}
+.status-portrait .status-ring {
+    width: 100%;
+    position: absolute;
+    inset: 0;
+    transform: rotate(-90deg);
+    fill: none;
+    stroke: #309cff;
+    stroke-width: 2;
+    stroke-linecap: round;
+}
+.status-ring .read { stroke: #566983; }
+.status-launch:enabled .profile-image {
+    position: absolute;
+    width: 94%;
+    height: 94%;
+    padding: 4% 7% 0;
+    object-fit: cover;
+    object-position: center top;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at 50% 65%, #304c70, #1c2a42 72%);
+    transform: none;
+}
+.status-launch:focus-visible { outline: none; }
+.status-launch:focus-visible .status-portrait { outline: 3px solid white; outline-offset: 4px; border-radius: 50%; }
+.status-manage {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    bottom: 9%;
+    right: 5%;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: #086bd6;
+    color: white;
+    border: 4px solid var(--background-color);
+}
+.status-launch:enabled + .status-manage { bottom: calc(14.65% - 23px); right: calc(14.65% - 23px); }
+.status-manage svg { width: 22px; }
+.status-manage:hover { background: #0457b0; }
+@media (max-width: 991px) {
+    .profile-status:has(.status-launch:enabled) { width: min(100%, 355px); }
+}
+
+@media (max-width: 540px) {
+    /* Leave room for the fixed chat button while scrolling past the portrait. */
+    .status-launch:enabled + .status-manage {
+        bottom: calc(8.6% - 23px);
+        right: calc(22% - 23px);
+    }
+}
+
+/* Story viewer */
+body:has(#status-viewer[open]) { overflow: hidden; }
+#status-viewer {
+    width: min(448px, 100vw - 32px);
+    max-width: none;
+    height: min(785px, 100dvh - 44px);
+    max-height: none;
+    padding: 0;
+    color: white;
+    background: radial-gradient(ellipse at 70% 28%, #253f65, #15243b 60%, #101b2d);
+    border: 0;
+    border-radius: 20px;
+    overflow: hidden;
+    overscroll-behavior: contain;
+    color-scheme: dark;
+}
+#status-viewer::backdrop { background: rgb(5 11 21 / 87%); backdrop-filter: blur(9px); }
+.story-shell {
+    display: grid;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    height: 100%;
+    padding: max(14px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom));
+}
+.story-progress { display: flex; gap: 4px; }
+.story-progress span {
+    flex: 1;
+    height: 3px;
+    border-radius: 2px;
+    overflow: hidden;
+    background: #ffffff40;
+}
+.story-progress i {
+    display: block;
+    height: 100%;
+    transform: scaleX(0);
+    transform-origin: left;
+    background: white;
+}
+.story-header, .story-controls { display: flex; align-items: center; }
+.story-header { padding: 1rem 0 .7rem .45rem; }
+.story-header img { border-radius: 50%; object-fit: cover; object-position: center top; background: #49719c; }
+.story-byline { flex: 1; margin: 0 .35rem 0 .75rem; line-height: 1.25; }
+.story-byline strong { font-size: .95rem; font-weight: 500; }
+.story-byline span { display: block; font-size: .82rem; margin-top: .24rem; color: #c2d4ea; }
+#status-viewer button {
+    width: 44px;
+    height: 44px;
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    border-radius: 50%;
+    color: white;
+    background: none;
+    border: none;
+}
+#status-viewer button:disabled { opacity: .3; }
+#status-viewer button:enabled:hover { background: #ffffff18; }
+#status-viewer :focus-visible { outline: 2px solid #aad9ff; outline-offset: 1px; }
+#status-viewer svg { width: 23px; fill: currentColor; }
+#status-viewer .story-controls svg { fill: none; stroke: currentColor; stroke-width: 2; }
+[data-play]:not(.paused) .play-icon, [data-play].paused .pause-icon { display: none; }
+.story-stage { overflow: auto; touch-action: pan-y pinch-zoom; scrollbar-width: thin; }
+.story {
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1.1rem;
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+.story[hidden] { display: none; }
+.story-media {
+    display: block;
+    flex: none;
+    width: 100%;
+    max-height: min(36dvh, 315px);
+    object-fit: contain;
+    pointer-events: none;
+}
+.story-copy { padding: .75rem 1.1rem 1rem; overflow-wrap: anywhere; }
+.story-copy h2 { font-size: clamp(1.6rem, 4.5vw, 2.1rem); line-height: 1.1; letter-spacing: -.03em; color: white; margin: 0 0 .85rem; }
+.story-copy p { color: #dae6f5; font-size: 1.07rem; line-height: 1.55; white-space: pre-line; margin: 0; }
+.story-copy a {
+    display: inline-flex;
+    gap: .65rem;
+    align-items: center;
+    margin-top: 1.35rem;
+    border-bottom: 1px solid #71baff;
+    color: #9bd1ff;
+    font-size: 1rem;
+    font-weight: 500;
+}
+.story-copy a span { font-size: 1.35rem; }
+.text-story .story-copy h2 { font-size: clamp(2rem, 7vw, 2.6rem); }
+.text-story .story-copy p { font-size: 1.25rem; }
+.text-story .story-copy::before { display: block; content: ""; width: 45px; height: 3px; margin-bottom: 1.7rem; background: #69b4ff; }
+.story-controls { justify-content: space-between; padding-top: .35rem; }
+.story-hint { font-size: .8rem; color: #b7c8df; text-align: center; }
+@media (max-width: 540px), (max-height: 520px) {
+    #status-viewer { width: 100vw; height: 100dvh; border-radius: 0; }
+    .story-header { padding: .7rem 0; }
+    .story-shell { padding-inline: 10px; }
+    .story-copy { padding-inline: .8rem; }
+}
+@media (max-height: 620px) {
+    .story { gap: .4rem; }
+    .story-media { max-height: 30dvh; }
+    .story-copy h2, .text-story .story-copy h2 { font-size: 1.55rem; }
+    .story-copy p, .text-story .story-copy p { font-size: 1rem; }
+    .story-copy a { margin-top: .85rem; }
+}
+@media (max-height: 520px) and (min-width: 560px) {
+    .story { flex-direction: row; align-items: center; gap: 1rem; }
+    .story-media { width: 40%; max-height: 52dvh; }
+    .story-copy { max-width: 600px; }
+}

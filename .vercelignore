@@ -1,6 +1,7 @@
 .venv/
 .env
 .env.*
+.status-editor-key
 staticfiles_build/
 static/documents/*
 !static/documents/Naphtal-Usabyuwera-Resume.pdf

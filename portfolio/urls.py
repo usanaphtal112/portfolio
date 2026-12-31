@@ -1,4 +1,6 @@
 from django.urls import path
+
+from .statuses import status_editor, status_photo
 from .views import (
     HomePageView,
     ProjectListView,
@@ -16,6 +18,8 @@ from .views import (
 
 urlpatterns = [
     path("", HomePageView.as_view(), name="home_views"),
+    path("status/editor/", status_editor, name="status_editor"),
+    path("status/photo/<str:filename>/", status_photo, name="status_photo"),
     path("work/", ProjectListView.as_view(), name="project_work"),
     path("work/<slug:slug>/", ProjectDetailView.as_view(), name="project_detail"),
     path("resume/", ResumeView.as_view(), name="resume_view"),

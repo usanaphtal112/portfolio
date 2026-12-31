@@ -14,6 +14,7 @@ from datetime import datetime, timedelta
 from .assets import resume_url
 from .catalog import BY_SLUG, work_context
 from .forms import ContactForm
+from .statuses import profile_context
 
 ACTIVE_REPLY_SESSIONS = {}
 
@@ -23,7 +24,10 @@ class HomePageView(TemplateView):
     archive = False
 
     def get_context_data(self, **kwargs):
-        return work_context(self.request.GET, self.archive)
+        context = work_context(self.request.GET, self.archive)
+        if not self.archive:
+            context.update(profile_context(self.request))
+        return context
 
 
 class ProjectListView(HomePageView):

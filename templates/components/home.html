@@ -1,11 +1,15 @@
 {% extends 'components/base.html' %}
 {% load static %}
 
-{% block page_styles %}<link rel="stylesheet" href="{% static 'css/projects.css' %}">{% endblock %}
+{% block page_styles %}
+<link rel="stylesheet" href="{% static 'css/projects.css' %}">
+{% if updates or can_edit_status %}<link rel="stylesheet" href="{% static 'css/status.css' %}">{% endif %}
+{% endblock %}
 {% block content %}
 <div class="container-fluid mb-5">
     {% include "pages/hero.html" %}
 </div>
+{% if updates %}{% include "components/status_viewer.html" %}{% endif %}
 <div class="showcase-width">
     {% include "components/work.html" %}
     {% include "pages/services.html" %}
@@ -14,4 +18,5 @@
 
 {% block extra_js %}
 <script defer src="{% static 'js/projects.js' %}"></script>
+{% if updates %}<script defer src="{% static 'js/status.js' %}"></script>{% endif %}
 {% endblock %}

@@ -1,0 +1,43 @@
+{% load static %}
+<dialog id="status-viewer" aria-label="Naphtal’s status">
+    <div class="story-shell">
+        <div class="story-progress" aria-hidden="true"></div>
+        <div class="story-header">
+            <img src="{% static 'images/myprofile.png' %}" alt="" width="42" height="42">
+            <div class="story-byline">
+                <strong>Naphtal Usabyuwera</strong>
+                <span id="story-position"></span>
+            </div>
+            <button type="button" data-play aria-label="Pause" autofocus>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause-icon" d="M6 4h4v16H6zm8 0h4v16h-4z"/><path class="play-icon" d="M6 3l14 9-14 9z"/></svg>
+            </button>
+            <button type="button" data-close aria-label="Close status">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path stroke="currentColor" stroke-width="2" d="m5 5 14 14M19 5 5 19"/></svg>
+            </button>
+        </div>
+        <div class="story-stage" aria-live="polite" aria-atomic="true">
+            {% for item in updates %}
+                <article class="story{% if not item.image %} text-story{% endif %}" hidden
+                         data-key="{{ item.seen_key }}" data-kind="{{ item.kind }}"{% if item.expires %} data-expires="{{ item.expires }}"{% endif %}>
+                    {% if item.image %}
+                        <img class="story-media" data-src="{{ item.image }}" alt="" draggable="false">
+                    {% endif %}
+                    <div class="story-copy">
+                        {% if item.title %}<h2>{{ item.title }}</h2>{% endif %}
+                        {% if item.text %}<p>{{ item.text }}</p>{% endif %}
+                        <a href="{{ item.url }}">{% if item.project %}View project{% else %}About me{% endif %} <span aria-hidden="true">→</span></a>
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+        <div class="story-controls">
+            <button type="button" data-prev aria-label="Previous status">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+            </button>
+            <span class="story-hint">Tap to advance · Hold to pause</span>
+            <button type="button" data-next aria-label="Next status">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+            </button>
+        </div>
+    </div>
+</dialog>
