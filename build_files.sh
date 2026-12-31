@@ -11,7 +11,7 @@ else
 fi
 
 echo "Building Project Packages........"
-python3 -m pip install -r requirements.txt
+pip3 install -r requirements.txt
 
 # echo "Set Django settings module"
 
