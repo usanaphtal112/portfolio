@@ -55,22 +55,13 @@ The actions disappear if the file is absent, unreadable or fails basic PDF heade
 Edit [portfolio/projects.json](portfolio/projects.json). This is the single live collection. The old root `projects.json` is preserved only as source material.
 
 1. Duplicate an object, give it a unique lowercase hyphenated `slug` and update its `title`, `category`, `status`, one-sentence `summary` and two to four `tools`. The slug becomes `/work/<slug>/`. Keep published slugs stable for shared links.
-2. Set `order` for All Work. Lower numbers come first. In `roles`, map each category to its numeric position there, for example `{"analytics": 2, "data-engineering": 1}`. Omit unrelated categories. Set `archive_only` to `true` for older work. The homepage uses the first four eligible entries for each selection. The archive shows every matching entry. Showcase displays the first four projects as illustrated stories and the remaining projects as a compact index. Index lists every match as a row. Each service links to its Work category.
-3. Fill in `problem`, `contribution`, `decision`, `evidence` and `limitations`. Only include verified HTTPS `source`, `docs` and `demo` links. Omit unavailable links. For a different emphasis on the same project, see `emphasis` on EV Logistics. It changes the title and summary without duplicating the project.
+2. Set `order` to choose the display order. Lower numbers come first. Home shows the first four projects that do not have `archive_only` set to `true`. The Work page includes all projects. The category is a descriptive label. Service links in [services.html](templates/pages/services.html) point to individual case studies.
+3. Fill in `problem`, `contribution`, `decision`, `evidence` and `limitations`. Only include verified HTTPS `source`, `docs` and `demo` links. Omit unavailable links.
 4. Place a public-safe screenshot under `static/images/`. Set `image` to a relative path like `images/example.png`, add its native pixel `width`, `height` and descriptive `alt`, and choose a `visual` class. Use `tasks` for a standard screenshot. To update a screenshot, replace the file and correct those dimensions and the alt text. The asset finder picks up image entries automatically. For a project without an image, copy the `diagram` format from the Ubuntu lab, set `diagram_title` and enter the actual workflow steps.
 5. Optionally set `artwork` to a transparent 680 × 400 illustration under `static/`, for example `images/work/fleet.svg`. The showcase uses that illustration and the full case study keeps its original screenshot or diagram.
-6. Django’s development server reloads the project catalog when you save. Restart manually if you use `--noreload`. Run the checks below and review Showcase, Index, the detail URL and the filtered URLs. Do not add client materials without permission.
+6. Django’s development server reloads the project catalog when you save. Restart manually if you use `--noreload`. Run the checks below and review both layouts and the detail URL. Do not add client materials without permission.
 
-| Category | Local URL |
-| --- | --- |
-| All Work | [Archive](http://127.0.0.1:8000/work/) |
-| Data Analytics | [Fleet dashboard](http://127.0.0.1:8000/?role=analytics#work) |
-| Data Engineering | [EV pipeline](http://127.0.0.1:8000/?role=data-engineering#work) |
-| AI & Machine Learning | [ML work](http://127.0.0.1:8000/?role=ml#work) |
-| Software Engineering | [Software](http://127.0.0.1:8000/?role=backend#work) |
-| DevOps & MLOps | [Labs and orchestration](http://127.0.0.1:8000/?role=ops#work) |
-
-Use the same parameters on `/work/`. Add `&layout=list` before `#work` for a list. A direct [case study URL](http://127.0.0.1:8000/work/ev-logistics/) can be shared or opened directly. From either view, opening a project displays a full-screen case study. Use Back to work, Escape or browser Back to return to your place.
+[Showcase](http://127.0.0.1:8000/work/) illustrates the first four projects, followed by shorter entries. [Index](http://127.0.0.1:8000/work/?layout=list) displays the same collection as a compact list. A direct [case study URL](http://127.0.0.1:8000/work/ev-logistics/) can be shared or opened directly. From either view, opening a project displays a full-screen case study. Use Back to work, Escape or browser Back to return to your place.
 
 ## Checks and build
 
@@ -97,7 +88,9 @@ node --check static/js/chat.js
 
 ## Vercel preview, production and rollback
 
-Keep the repository root as the Vercel root. `vercel.json` maps static assets to the output of `build_files.sh` and application requests to `portfolio_project/wsgi.py`. The build uses pip and Django static collection. Do not upload `.env`, the virtual environment, or a local build directory.
+Keep the repository root as the Vercel root. The root [package.json](package.json) sets `engines.node` to `26.x` for Vercel builds. The [Node.js version override](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions) takes effect when the deployed revision includes that file. To retry an older revision that still uses Node.js 20, select **Settings → Build and Deployment → Node.js Version → 26.x**, save, then redeploy the revision. Django continues to run on Python.
+
+`vercel.json` maps static assets to the output of `build_files.sh` and application requests to `portfolio_project/wsgi.py`. The build uses pip and Django static collection. Do not upload `.env`, the virtual environment, or a local build directory.
 
 1. In the existing Vercel project, check **Settings → Environment Variables** for Preview and Production. Set a strong stable `SECRET_KEY`, `DEBUG=False` and the SMTP variables above. Retain the existing Telegram settings. For production set `BASE_URL=https://naphtal-portfolio.vercel.app`. Leave Vercel system environment variables enabled. Vercel supplies the HTTPS redirect and HSTS. Local Django deployment checks can flag those edge controls.
 2. With Node.js and npm installed, [link the existing project](https://vercel.com/docs/cli/link). Select the account and project serving `naphtal-portfolio.vercel.app`. Record the current production deployment URL for rollback. Create a [preview deployment](https://vercel.com/docs/cli/deploy) from the reviewed working directory.
@@ -108,7 +101,7 @@ npx vercel@latest link
 npx vercel@latest deploy
 ```
 
-3. Open the preview URL printed by the CLI. Check all six categories, a shared link, both resume actions or their absence, the legacy PDF path, mobile navigation and invalid contact input. Verify that public images load and the downloaded PDF is the intended document. Check the environment before any real form submission.
+3. Open the preview URL printed by the CLI. Check both Work layouts, the service links, a shared case study, both resume actions or their absence, the legacy PDF path, mobile navigation and invalid contact input. Verify that public images load and the downloaded PDF is the intended document. Check the environment before any real form submission.
 4. When ready, run the production command from the same unchanged directory. Repeat the checks on [the production site](https://naphtal-portfolio.vercel.app/). If Git integration already deployed the same change to production, skip this command.
 
 ```powershell

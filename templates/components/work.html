@@ -6,35 +6,21 @@
         {% else %}
             <h2 class="showcase-title" id="work-title">Selected work<span>.</span></h2>
         {% endif %}
-        <label class="filter-picker">
-            <svg viewBox="0 0 22 20" aria-hidden="true"><path d="M1 4h20M5 10h12M8 16h6"/></svg>
-            <select aria-label="Filter projects" id="project-filter">
-                {% for key, label in filters.items %}
-                    <option value="{{ key }}"{% if role == key %} selected{% endif %}>{{ label }}</option>
-                {% endfor %}
-            </select>
-            <svg viewBox="0 0 22 20" aria-hidden="true"><path d="m5 7 6 6 6-6"/></svg>
-        </label>
-        <p id="count" aria-live="polite" aria-atomic="true">{{ count }} project{{ count|pluralize }}</p>
+        <p id="count">{{ count }} project{{ count|pluralize }}</p>
         <div class="layouts" role="group" aria-label="Project layout">
-            <a data-layout="grid" aria-label="Showcase view" title="Showcase view" href="?role={{ role }}#work"{% if not is_list %} aria-current="true"{% endif %}>
+            <a data-layout="grid" aria-label="Showcase view" title="Showcase view" href="{{ request.path }}#work"{% if not is_list %} aria-current="true"{% endif %}>
                 <svg viewBox="0 0 22 20" aria-hidden="true"><path d="M2 4h8M2 9h6M2 14h8M14 4h6v11h-6z"/></svg>
                 <span>Showcase</span>
             </a>
-            <a data-layout="list" aria-label="Index view" title="Index view" href="?role={{ role }}&amp;layout=list#work"{% if is_list %} aria-current="true"{% endif %}>
+            <a data-layout="list" aria-label="Index view" title="Index view" href="?layout=list#work"{% if is_list %} aria-current="true"{% endif %}>
                 <svg viewBox="0 0 22 20" aria-hidden="true"><path d="M2 4h2M8 4h12M2 10h2M8 10h12M2 16h2M8 16h12"/></svg>
                 <span>Index</span>
             </a>
         </div>
     </div>
-    <nav class="filters" aria-label="Filter projects">
-        {% for key, label in filters.items %}
-            <a data-role="{{ key }}" href="?role={{ key }}{% if is_list %}&amp;layout=list{% endif %}#work"{% if role == key %} aria-current="true"{% endif %}>{{ label }}</a>
-        {% endfor %}
-    </nav>
     <div id="projects" class="{% if is_list %}list{% else %}showcase{% endif %}">
         {% for project in projects %}
-            <article id="{{ project.slug }}" class="project" tabindex="-1"{% if not project.visible %} hidden{% endif %}>
+            <article id="{{ project.slug }}" class="project" tabindex="-1">
                 <div class="ordinal" aria-hidden="true"></div>
                 <div class="kicker">{{ project.category }}</div>
                 {% if archive %}<h2>{{ project.title }}</h2>{% else %}<h3>{{ project.title }}</h3>{% endif %}
@@ -65,7 +51,6 @@
             <a href="{% url 'project_work' %}?layout=list">View project index <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
         </div>
     {% endif %}
-    {{ catalog|json_script:"catalog" }}
     <dialog id="case-dialog" aria-labelledby="case-title">
         <div class="dialog-head">
             <button type="button" aria-label="Close case study" autofocus><i class="bi bi-arrow-left" aria-hidden="true"></i> Back to work</button>

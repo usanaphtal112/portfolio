@@ -1,55 +1,26 @@
 "use strict";
 
 function setupWork(work) {
-    const { plans, variants } = JSON.parse(document.getElementById("catalog").textContent);
     const projects = document.getElementById("projects");
-    const controls = work.querySelectorAll("[data-role], [data-layout]");
-    const category = document.getElementById("project-filter");
-    const roleLinks = new Map(Array.from(work.querySelectorAll("[data-role]"), link => [link.dataset.role, link]));
-    category.addEventListener("change", () => roleLinks.get(category.value).click());
-    work.classList.add("enhanced");
     const dialog = document.getElementById("case-dialog");
     const close = dialog.querySelector("button");
     const content = dialog.querySelector(".case-content");
     const entries = new Map(Array.from(projects.children, entry => [entry.id, entry]));
-    const pageURL = new URL(location.href);
+    const layouts = work.querySelectorAll("[data-layout]");
     const pageTitle = document.title;
     let opener;
     let returnY;
 
-    function applyFilters() {
-        const params = new URLSearchParams(location.search);
-        const value = params.get("role");
-        const role = Object.hasOwn(plans, value) ? value : "all";
-        const layout = params.get("layout") === "list" ? "list" : "grid";
-        const slugs = plans[role];
-        category.value = role;
-
-        for (const control of controls) {
-            const current = control.dataset.role === role || control.dataset.layout === layout;
-            if (current) control.setAttribute("aria-current", "true");
-            else control.removeAttribute("aria-current");
-            const target = new URL(pageURL);
-            target.searchParams.set("role", control.dataset.role || role);
-            if ((control.dataset.layout || layout) === "list") target.searchParams.set("layout", "list");
-            else target.searchParams.delete("layout");
-            target.hash = "work";
-            control.href = target;
-        }
-
-        for (const [slug, entry] of entries) {
-            entry.hidden = !slugs.includes(slug);
-            if (variants[slug]) {
-                const copy = variants[slug][role] || variants[slug].all;
-                entry.querySelector("h2, h3").textContent = copy.title;
-                entry.querySelector(".summary").textContent = copy.summary;
-                entry.querySelector(".case-link .visually-hidden").textContent = " for " + copy.title;
+    function applyLayout() {
+        const isList = new URLSearchParams(location.search).get("layout") === "list";
+        projects.className = isList ? "list" : "showcase";
+        for (const link of layouts) {
+            if (link.dataset.layout === (isList ? "list" : "grid")) {
+                link.setAttribute("aria-current", "true");
+            } else {
+                link.removeAttribute("aria-current");
             }
         }
-        projects.prepend(...slugs.map(slug => entries.get(slug)));
-        projects.className = layout === "list" ? "list" : "showcase";
-        document.getElementById("count").textContent =
-            slugs.length + (slugs.length === 1 ? " project" : " projects");
     }
 
     function showCase(entry) {
@@ -58,8 +29,6 @@ function setupWork(work) {
         dialog.querySelector(".kicker").textContent = entry.querySelector(".kicker").textContent;
         content.replaceChildren(entry.querySelector("template").content.cloneNode(true));
         const title = entry.querySelector("h2, h3").textContent;
-        content.querySelector("h2").textContent = title;
-        content.querySelector(".case-intro").textContent = entry.querySelector(".summary").textContent;
         document.title = title + " — Naphtal Usabyuwera";
         dialog.showModal();
         dialog.scrollTop = 0;
@@ -71,11 +40,11 @@ function setupWork(work) {
         if (!link || event.button !== 0 || event.ctrlKey || event.metaKey ||
             event.shiftKey || event.altKey || event.defaultPrevented) return;
 
-        if (link.matches("[data-role], [data-layout]")) {
+        if (link.matches("[data-layout]")) {
             event.preventDefault();
             if (link.hasAttribute("aria-current")) return;
             history.pushState(null, "", link.href);
-            applyFilters();
+            applyLayout();
         } else if (link.matches(".case-link") && dialog.showModal) {
             event.preventDefault();
             const entry = link.closest(".project");
@@ -100,7 +69,7 @@ function setupWork(work) {
                 opener.focus({ preventScroll: true });
             });
         } else {
-            applyFilters();
+            applyLayout();
         }
     });
     close.addEventListener("click", () => history.back());
@@ -114,7 +83,6 @@ function setupWork(work) {
         if (event.clientX < bounds.left || event.clientX > bounds.right ||
             event.clientY < bounds.top || event.clientY > bounds.bottom) history.back();
     });
-    applyFilters();
 }
 
 const work = document.getElementById("work");

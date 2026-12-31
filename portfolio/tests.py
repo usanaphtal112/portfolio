@@ -10,14 +10,11 @@ from django.test import Client, SimpleTestCase
 from django.urls import reverse
 
 from .assets import resume_available
-from .catalog import BY_SLUG, PROJECTS, ROLES
+from .catalog import BY_SLUG, PROJECTS
 from .views import ACTIVE_REPLY_SESSIONS
 
 
 class PortfolioTests(SimpleTestCase):
-    def visible(self, response):
-        return [p["slug"] for p in response.context["projects"] if p["visible"]]
-
     def test_pages_and_identity(self):
         for url in ("/", "/work/", "/aboutme/", "/contact/me/", "/project/contact/"):
             with self.subTest(url=url):
@@ -35,57 +32,44 @@ class PortfolioTests(SimpleTestCase):
             self.assertNotContains(contact, site)
         self.assertContains(self.client.get("/aboutme/"), "<li>Snowflake</li>")
 
-    def test_home_and_filters(self):
+    def test_home_and_work_projects(self):
         home = self.client.get("/")
-        self.assertEqual(len(self.visible(home)), 4)
-        self.assertEqual(self.visible(home)[0], "ev-logistics")
-        self.assertEqual(len(self.visible(self.client.get("/work/"))), len(PROJECTS))
-        self.assertEqual(
-            self.visible(self.client.get("/?role=unknown")), self.visible(home)
-        )
-        for role in ROLES:
-            with self.subTest(role=role):
-                response = self.client.get("/", {"role": role, "layout": "list"})
-                self.assertTrue(response.context["is_list"])
-                self.assertContains(response, "Hi, I'm Naphtal")
-                self.assertContains(response, "Data Analyst")
-                self.assertContains(response, "Analytics Engineer")
-                self.assertContains(response, "My services")
-                self.assertContains(response, "Zipline")
-                self.assertContains(response, "images/myprofile.png")
-                self.assertContains(response, "mailto:usanaphtal112@gmail.com")
-                projects = self.visible(response)
-                self.assertTrue(projects)
-                self.assertEqual(len(set(projects)), len(projects))
-                if role != "all":
-                    self.assertTrue(all(role in BY_SLUG[p]["roles"] for p in projects))
-
-    def test_role_priority_and_one_ev_project(self):
-        expected = {
-            "analytics": ["ev-logistics", "covid-19-dashboard"],
-            "data-engineering": ["ev-logistics"],
-            "ml": ["potato-leaf-classifier", "radiation-monitoring", "meeting-tasks"],
-            "backend": ["green-kitchen-api", "task-management", "learning-management"],
-            "ops": ["ubuntu-server", "ev-logistics", "meeting-tasks"],
-        }
-        for role, slugs in expected.items():
-            response = self.client.get("/", {"role": role})
-            self.assertEqual(self.visible(response)[: len(slugs)], slugs)
-            self.assertContains(response, 'id="ev-logistics"', count=1)
-        for role, title in (
-            ("analytics", "Fleet Performance Dashboard"),
-            ("data-engineering", "EV Logistics Pipeline"),
+        for content in (
+            "Hi, I'm Naphtal",
+            "Data Analyst",
+            "Analytics Engineer",
+            "My services",
+            "Zipline",
+            "images/myprofile.png",
+            "mailto:usanaphtal112@gmail.com",
         ):
-            self.assertEqual(
-                self.client.get("/", {"role": role}).context["projects"][0]["title"],
-                title,
-            )
+            self.assertContains(home, content)
+        projects = sorted(PROJECTS, key=lambda project: project["order"])
+        featured = [p for p in projects if not p.get("archive_only")][:4]
+        for url, expected in (("/", featured), ("/work/", projects)):
+            for layout in ("grid", "list"):
+                response = self.client.get(url, {"layout": layout})
+                self.assertEqual(response.context["projects"], expected)
+                self.assertEqual(response.context["is_list"], layout == "list")
+                self.assertEqual(response.context["count"], len(expected))
+                self.assertNotContains(response, "project-filter")
+                self.assertNotContains(response, "data-role=")
+                self.assertNotContains(response, "?role=")
+                self.assertContains(response, 'id="ev-logistics"', count=1)
+
+    def test_old_category_links_show_the_normal_collection(self):
+        for url in ("/", "/work/"):
+            expected = self.client.get(url).context["projects"]
+            for old_role in ("analytics", "data-engineering", "ml", "backend", "ops"):
+                response = self.client.get(url, {"role": old_role})
+                self.assertEqual(response.context["projects"], expected)
+                self.assertContains(response, "EV Logistics Analytics")
 
     def test_project_content_and_pages(self):
         self.assertEqual(len(PROJECTS), len(BY_SLUG))
         for project in PROJECTS:
             with self.subTest(slug=project["slug"]):
-                self.assertTrue(set(project["roles"]) <= ROLES.keys())
+                self.assertTrue(project["category"])
                 self.assertTrue(2 <= len(project["tools"]) <= 4)
                 for key in (
                     "problem",
@@ -137,11 +121,11 @@ class PublicFileTests(SimpleTestCase):
                     self.assertEqual(self.client.get(url).status_code, 404)
 
     @patch("portfolio.assets.resume_available", return_value=True)
-    def test_one_document_for_all_filters_and_legacy_routes(self, *_):
+    def test_one_document_for_all_pages_and_legacy_routes(self, *_):
         url = "/static/documents/Naphtal-Usabyuwera-Resume.pdf"
         for page in ("/", "/work/", "/aboutme/", "/contact/me/", "/work/ev-logistics/"):
-            for role in ROLES:
-                response = self.client.get(page, {"role": role})
+            with self.subTest(page=page):
+                response = self.client.get(page)
                 self.assertContains(response, "View Resume", count=1)
                 self.assertContains(response, "Download Resume", count=1)
                 self.assertContains(response, f'href="{url}" target="_blank"', count=1)
