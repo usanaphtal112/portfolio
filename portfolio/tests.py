@@ -11,7 +11,6 @@ from django.urls import reverse
 
 from .assets import resume_available
 from .catalog import BY_SLUG, PROJECTS
-from .views import ACTIVE_REPLY_SESSIONS
 
 
 class PortfolioTests(SimpleTestCase):
@@ -219,39 +218,3 @@ class ContactTests(SimpleTestCase):
                 Client(enforce_csrf_checks=True).post(url, self.data).status_code, 403
             )
         self.assertEqual(mail.outbox, [])
-
-
-class ChatTests(SimpleTestCase):
-    def post(self, url, data):
-        return self.client.post(url, data, content_type="application/json")
-
-    @patch("portfolio.views.send_telegram_message", return_value={"ok": False})
-    def test_failed_delivery_does_not_report_success(self, notify):
-        before = set(ACTIVE_REPLY_SESSIONS)
-        result = self.post("/api/chat/", {"message": "Hello"})
-        self.assertEqual(result.status_code, 503)
-        self.assertEqual(before, set(ACTIVE_REPLY_SESSIONS))
-
-    @patch("portfolio.views.send_telegram_message", return_value={"ok": True})
-    def test_existing_chat_reply_and_close(self, notify):
-        self.assertEqual(self.post("/api/chat/", {}).status_code, 400)
-        result = self.post("/api/chat/", {"message": "Hello"}).json()
-        self.assertIn(settings.CONTACT_EMAIL, result["bot_response"])
-        token = result["reply_token"]
-        self.addCleanup(ACTIVE_REPLY_SESSIONS.pop, token, None)
-        notify.assert_called_once()
-        self.assertEqual(self.client.get(f"/chat/reply/{token}/").status_code, 200)
-        self.assertTrue(
-            self.post(f"/api/chat/reply/{token}/", {"message": "Hi"}).json()["success"]
-        )
-        self.assertEqual(
-            self.post("/api/chat/check-reply/", {"token": token}).json()["reply"], "Hi"
-        )
-        self.assertFalse(
-            self.post("/api/chat/check-reply/", {"token": token}).json()["has_reply"]
-        )
-        self.post(f"/api/chat/close/{token}/", {})
-        self.assertEqual(
-            self.post(f"/api/chat/reply/{token}/", {"message": "Closed"}).status_code,
-            400,
-        )

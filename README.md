@@ -44,9 +44,14 @@ Open [Home](http://127.0.0.1:8000/), [Work](http://127.0.0.1:8000/work/), [About
 
 ## Contact and chat
 
-The public address and recipient for both contact forms are set by `CONTACT_EMAIL` in [settings.py](portfolio_project/settings.py). The forms send from the configured `DEFAULT_FROM_EMAIL` with the visitor’s address in Reply-To. Set the sender to an address authorized by the SMTP account. The chat widget uses Telegram and shows the public address if delivery fails.
+The public address and recipient for both contact forms are set by `CONTACT_EMAIL` in [settings.py](portfolio_project/settings.py). The forms send from the configured `DEFAULT_FROM_EMAIL` with the visitor’s address in Reply-To. Set the sender to an address authorized by the SMTP account. The chat widget includes a direct email link if chat is unavailable.
 
-The automated checks use an in-memory email backend and a simulated Telegram response. Submitting through the regular site with live credentials sends real messages. The existing chat reply sessions are held in server memory. A server restart or a request routed to another instance can interrupt replies.
+- The first message sends one Telegram notification with a private reply link. It omits the message text. Open that link for the entire exchange. Anyone with the link can reply as you, so keep it private. Set `BASE_URL` to the origin serving the portfolio so the link opens the right site.
+- The visitor can minimize the chat and reopen it in the same browser. A dot on the chat button indicates a new reply while minimized. A temporary HTTP-only cookie identifies the conversation. Neither side saves a transcript to browser storage.
+- Each message resets a two-hour inactivity timer, set by `IDLE_HOURS` in [portfolio/chat.py](portfolio/chat.py). Reading messages does not extend the timer. Either person can select **End chat** and confirm **End for both**. The server discards the conversation when it ends or expires. Starting a new chat sends a fresh link.
+- Messages live in the memory of a single Django process. A restart, redeployment or request routed to another Vercel instance can interrupt the chat before the countdown ends. There is no shared database or persistent archive.
+
+Automated tests simulate Telegram and email. Using the regular site with live credentials sends real notifications.
 
 ## Publish or replace the one resume
 

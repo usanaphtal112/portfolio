@@ -9,6 +9,8 @@ from .views import (
     ContactMeView,
     AboutMeView,
     ProjectContactView,
+)
+from .chat import (
     handle_chat_message,
     reply_chat_view,
     handle_reply_message,
@@ -33,6 +35,7 @@ urlpatterns = [
         "api/chat/reply/<str:token>/", handle_reply_message, name="handle_reply_message"
     ),
     path("api/chat/check-reply/", check_reply_status, name="check_reply_status"),
+    path("api/chat/close/", close_reply_session, name="end_visitor_chat"),
     path(
         "api/chat/close/<str:token>/", close_reply_session, name="close_reply_session"
     ),

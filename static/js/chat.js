@@ -1,393 +1,330 @@
-document.addEventListener('DOMContentLoaded', function () {
-    const chatButton = document.querySelector('.chat-button');
-    const chatPopup = document.getElementById('chat2');
-    const sendButton = document.getElementById('sendButton');
-    const chatInput = document.getElementById('chatInput');
-    const chatMessages = document.getElementById('chatMessages');
-    const charCountElement = document.getElementById('charCount');
-    const charCounterElement = document.getElementById('charCounter');
+(() => {
+    const panel = document.querySelector('.chat-panel');
+    if (!panel) return;
 
-    const sendIcon = sendButton.innerHTML;
-    let isAwaitingResponse = false;
-    let messageCount = 0;
-    let currentReplyToken = null;
-    let replyCheckInterval = null;
+    const find = selector => panel.querySelector(selector);
+    const owner = panel.dataset.participant === 'owner';
+    const launcher = document.querySelector('.chat-button');
+    const dialog = document.getElementById('chat2');
+    const body = find('.chat-body');
+    const log = find('#chatMessages');
+    const welcome = find('.chat-welcome');
+    const ended = find('.chat-ended');
+    const form = find('.chat-composer');
+    const input = find('#chatInput');
+    const send = find('#sendButton');
+    const endButton = find('.chat-end');
+    const confirmation = find('.chat-confirm');
+    const notice = find('.chat-notice');
+    const clock = find('.chat-clock');
+    let chatId = null;
+    let last = 0;
+    let deadline = 0;
+    let idleHours;
+    let restart = false;
+    let ready = false;
+    let busy = false;
+    let poll;
+    let countdown;
+    let reading;
+    let draftId;
+    let pinned = true;
 
-    // Initialize chat
-    initializeChat();
-
-    function initializeChat() {
-        // Setup input handlers
-        setupInputHandlers();
+    function unread(value) {
+        if (!launcher) return;
+        launcher.classList.toggle('chat-unread', value);
+        launcher.setAttribute('aria-label', value ? 'New reply from Naphtal' : 'Chat with Naphtal');
     }
 
-    function setupInputHandlers() {
-        // Auto-resize textarea
-        chatInput.addEventListener('input', function() {
-            // Reset height to auto to get the correct scrollHeight
-            this.style.height = 'auto';
-
-            // Set new height based on scrollHeight
-            const newHeight = Math.min(this.scrollHeight, 120);
-            this.style.height = newHeight + 'px';
-
-            // Update character counter
-            updateCharacterCounter();
-        });
-
-        // Handle mobile keyboard
-        if (window.innerWidth <= 768) {
-            chatInput.addEventListener('focus', function() {
-                setTimeout(() => {
-                    scrollToBottom();
-                }, 300);
-            });
-        }
-    }
-
-    function updateCharacterCounter() {
-        const currentLength = chatInput.value.length;
-        const maxLength = 500;
-
-        if (charCountElement && charCounterElement) {
-            charCountElement.textContent = currentLength;
-
-            if (currentLength > maxLength * 0.8) {
-                charCounterElement.style.display = 'block';
-                charCounterElement.style.color = currentLength > maxLength * 0.9 ? '#dc3545' : '#ffc107';
-            } else {
-                charCounterElement.style.display = 'none';
-            }
-        }
-    }
-
-    // Chat button toggle
-    if (chatButton) {
-        chatButton.addEventListener('click', toggleChat);
-    }
-
-    function toggleChat() {
-        if (chatPopup.style.display === 'none' || chatPopup.style.display === '') {
-            openChat();
-        } else {
-            closeChat();
-        }
-    }
-
-    function openChat() {
-        chatPopup.style.display = 'flex';
-        chatButton.setAttribute('aria-expanded', 'true');
-        document.body.classList.add('chat-overlay-active');
-        if (currentReplyToken && !replyCheckInterval) startReplyChecking();
-
-        // Focus input after animation
-        setTimeout(() => {
-            if (chatPopup.style.display === 'flex') chatInput.focus();
-        }, 100);
-
-        // Keep the conversation when the visitor reopens the chat.
-        if (!chatMessages.childElementCount) {
-            appendMessage("👋 Hi, I'm Naphtal. What would you like to know about my work?", 'bot');
-        }
-
-        // Handle mobile viewport
-        if (window.innerWidth <= 768) {
-            setTimeout(() => {
-                scrollToBottom();
-            }, 100);
-        }
-    }
-
-    function closeChat() {
-        chatPopup.style.display = 'none';
-        chatButton.setAttribute('aria-expanded', 'false');
-        document.body.classList.remove('chat-overlay-active');
-
-        // Stop reply checking when chat is closed
-        if (replyCheckInterval) {
-            clearInterval(replyCheckInterval);
-            replyCheckInterval = null;
-        }
-
-        if (chatPopup.contains(document.activeElement)) chatButton.focus({ preventScroll: true });
-    }
-
-    // Send message handlers
-    sendButton.addEventListener('click', handleSendMessage);
-    chatInput.addEventListener('keypress', function (e) {
-        if (e.key === 'Enter' && !e.shiftKey) {
-            e.preventDefault();
-            handleSendMessage();
-        }
+    body.addEventListener('scroll', () => {
+        pinned = body.scrollHeight - body.scrollTop - body.clientHeight < 90;
     });
+    new ResizeObserver(() => {
+        if (pinned && last) body.scrollTop = body.scrollHeight;
+    }).observe(body);
 
-    async function handleSendMessage() {
-        if (isAwaitingResponse) return;
+    function announce(message, error = false) {
+        notice.textContent = message;
+        notice.classList.toggle('error', error);
+    }
 
-        const message = chatInput.value.trim();
-        if (!message) return;
+    function updateControls() {
+        input.readOnly = busy;
+        send.disabled = busy || !ready || !input.value.trim();
+        endButton.disabled = busy;
+        endButton.hidden = !chatId || !confirmation.hidden;
+        form.hidden = !ended.hidden || !confirmation.hidden;
+        if (welcome) welcome.hidden = !ready || Boolean(chatId) || !ended.hidden;
+    }
 
-        // Add user message
-        appendMessage(message, 'user');
-        chatInput.value = '';
-        chatInput.style.height = 'auto';
-        updateCharacterCounter();
-        messageCount++;
+    function resize() {
+        input.style.height = 'auto';
+        input.style.height = input.scrollHeight + 'px';
+        updateControls();
+    }
 
-        // Set loading state
-        setLoadingState(true);
-        showTypingIndicator();
+    function stopReading() {
+        clearTimeout(poll);
+        reading?.abort();
+        reading = null;
+    }
 
+    function finish() {
+        stopReading();
+        clearInterval(countdown);
+        chatId = null;
+        unread(false);
+        last = 0;
+        deadline = 0;
+        ready = false;
+        log.replaceChildren();
+        input.value = '';
+        confirmation.hidden = true;
+        ended.hidden = false;
+        announce('');
+        clock.textContent = 'Conversation ended';
+        clock.classList.remove('urgent');
+        updateControls();
+    }
+
+    function showTime() {
+        const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+        const minutes = Math.ceil(seconds / 60);
+        const hours = Math.floor(minutes / 60);
+        const remainder = minutes % 60;
+        const left = [hours && hours + 'h', remainder && remainder + 'm'].filter(Boolean).join(' ');
+        clock.textContent = seconds ? 'Ends in ' + left + ' · Resets on send' : 'Checking session…';
+        clock.classList.toggle('urgent', minutes <= 5);
+        if (!seconds && document.hidden) {
+            log.replaceChildren();
+            last = 0;
+        }
+        if (!seconds && !reading && !busy && !document.hidden) refresh();
+    }
+
+    function addMessage(message) {
+        if (message.id <= last) return;
+        const line = document.createElement('div');
+        const mine = message.sender === panel.dataset.participant;
+        line.className = mine ? 'chat-line mine' : 'chat-line';
+        const text = document.createElement('p');
+        text.textContent = message.text;
+        const time = document.createElement('time');
+        const at = new Date(message.at * 1000);
+        time.dateTime = at.toISOString();
+        const name = mine ? 'You' : owner ? 'Visitor' : 'Naphtal';
+        time.textContent = name + ' · ' + at.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
+        line.append(text, time);
+        log.append(line);
+        last = message.id;
+    }
+
+    function sync(data) {
+        if (chatId && data.chat_id !== chatId) {
+            finish();
+            return;
+        }
+        ready = true;
+        idleHours = data.idle_hours;
+        chatId = data.chat_id;
+        const scroll = !last || busy || pinned;
+        if (chatId) {
+            restart = false;
+            if (visible()) {
+                data.messages.forEach(addMessage);
+            } else if (data.messages.some(message => message.sender === 'owner' && message.id > last)) {
+                unread(true);
+            }
+            deadline = Date.now() + (data.expires - data.now) * 1000;
+            clearInterval(countdown);
+            countdown = setInterval(showTime, 10000);
+            showTime();
+        } else {
+            clock.textContent = 'Ends after ' + idleHours + 'h of inactivity';
+        }
+        updateControls();
+        if (scroll && chatId) body.scrollTop = body.scrollHeight;
+    }
+
+    async function request(url, payload, controller) {
+        const options = {signal: controller.signal, cache: 'no-store'};
+        if (payload) {
+            const cookie = document.cookie.split('; ').find(item => item.startsWith('csrftoken='));
+            options.method = 'POST';
+            options.headers = {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': cookie?.slice(10) || form.elements.csrfmiddlewaretoken.value,
+            };
+            options.body = JSON.stringify({...payload, chat_id: chatId});
+        }
+        const timeout = setTimeout(() => controller.abort(), 13000);
         try {
-            // Send to backend
-            const response = await fetch('/api/chat/', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRFToken': getCookie('csrftoken')
-                },
-                body: JSON.stringify({
-                    message: message,
-                    timestamp: new Date().toISOString()
-                })
-            });
-
+            const response = await fetch(url + '?after=' + last, options);
+            if (response.status === 410) return null;
+            if (response.status === 403) throw new Error('Refresh the page and try again.');
             const data = await response.json();
-            hideTypingIndicator();
-
-            if (data.success) {
-                // Add bot response
-                appendMessage(data.bot_response, 'bot');
-
-                // Store reply token if provided
-                if (data.reply_token) {
-                    currentReplyToken = data.reply_token;
-                    if (chatPopup.style.display === 'flex') startReplyChecking();
-                }
-
-                // Add follow-up suggestions after first message
-                if (messageCount === 1) {
-                    setTimeout(() => {
-                        appendMessage("💡Please wait a moment for a reply—don’t close this chat tab.", 'bot');
-                    }, 1500);
-                }
-            } else {
-                appendMessage("Your message couldn't be sent. Please try again or email me at " + chatPopup.dataset.email, 'bot');
-            }
-        } catch (error) {
-            console.error('Chat error:', error);
-            hideTypingIndicator();
-            appendMessage("Connection issue. Please email me at " + chatPopup.dataset.email, 'bot');
+            if (!response.ok) throw new Error(data.error || 'Could not connect. Try again.');
+            return data;
         } finally {
-            setLoadingState(false);
+            clearTimeout(timeout);
         }
     }
 
-    function startReplyChecking() {
-        // Don't start multiple intervals
-        if (replyCheckInterval) {
-            clearInterval(replyCheckInterval);
+    function visible() {
+        return !document.hidden && (owner || dialog.open);
+    }
+
+    function schedule(delay = 3500) {
+        clearTimeout(poll);
+        if (document.hidden || busy || !ended.hidden) return;
+        if (chatId || (visible() && !ready)) {
+            poll = setTimeout(refresh, visible() ? delay : 15000);
         }
+    }
 
-        // Check for replies every 5 seconds
-        replyCheckInterval = setInterval(async () => {
-            if (!currentReplyToken) return;
-
-            try {
-                const response = await fetch('/api/chat/check-reply/', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRFToken': getCookie('csrftoken')
-                    },
-                    body: JSON.stringify({
-                        token: currentReplyToken
-                    })
-                });
-
-                const data = await response.json();
-
-                if (data.has_reply) {
-                    appendMessage(data.reply, 'bot', false, false, "✨ <em>This was a direct reply from Naphtal!</em>");
-                    // Stop checking for this token
-                    currentReplyToken = null;
-                    clearInterval(replyCheckInterval);
-                    replyCheckInterval = null;
-                }
-            } catch (error) {
-                console.error('Reply check error:', error);
+    async function refresh() {
+        if (document.hidden || (!visible() && !chatId) || busy || reading || !ended.hidden || restart) return;
+        const controller = new AbortController();
+        reading = controller;
+        let delay = 3500;
+        try {
+            const data = await request(panel.dataset.check, null, controller);
+            if (reading !== controller) return;
+            if (!data) return finish();
+            if (!notice.classList.contains('error')) announce('');
+            sync(data);
+            if (chatId && data.expires - data.now < (idleHours * 3600 - 300)) {
+                delay = 10000;
             }
-        }, 5000); // Check every 5 seconds
-
-        // An old timeout must not stop polling for a newer message.
-        const interval = replyCheckInterval;
-        setTimeout(() => {
-            if (replyCheckInterval === interval) {
-                clearInterval(replyCheckInterval);
-                replyCheckInterval = null;
-            }
-        }, 30 * 60 * 1000); // 30 minutes
-    }
-
-    function appendMessage(message, sender, isHtml = false, isSystem = false, replyNotice = null) {
-        const messageContainer = document.createElement('div');
-        messageContainer.className = isSystem ? 'system-message' : `message-container ${sender}`;
-
-        const isUser = sender === 'user';
-        const avatarSrc = isUser
-            ? 'https://mdbcdn.b-cdn.net/img/Photos/new-templates/bootstrap-chat/ava4-bg.webp'
-            : 'https://mdbcdn.b-cdn.net/img/Photos/new-templates/bootstrap-chat/ava3-bg.webp';
-
-        const currentTime = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
-
-        // Format message (handle line breaks or HTML)
-        const plainText = document.createElement('span');
-        plainText.textContent = message;
-        const formattedMessage = isHtml ? message : plainText.innerHTML.replace(/\n/g, '<br>');
-
-        let noticeHtml = '';
-        if (replyNotice) {
-            noticeHtml = `<div class="reply-notice">${replyNotice}</div>`;
-        }
-
-        messageContainer.innerHTML = `
-            ${!isUser ? `<img src="${avatarSrc}" alt="avatar" class="message-avatar">` : ''}
-            <div class="message-content">
-                <div class="message-bubble">
-                    ${formattedMessage}
-                </div>
-                ${noticeHtml}
-                <div class="message-time">${currentTime}</div>
-            </div>
-            ${isUser ? `<img src="${avatarSrc}" alt="avatar" class="message-avatar">` : ''}
-        `;
-
-        chatMessages.appendChild(messageContainer);
-        scrollToBottom();
-
-        // Add entrance animation
-        setTimeout(() => {
-            messageContainer.style.opacity = '1';
-            messageContainer.style.transform = 'translateY(0)';
-        }, 10);
-    }
-
-    function showTypingIndicator() {
-        const typingContainer = document.createElement('div');
-        typingContainer.className = 'message-container bot';
-        typingContainer.id = 'typingIndicator';
-
-        typingContainer.innerHTML = `
-            <img src="https://mdbcdn.b-cdn.net/img/Photos/new-templates/bootstrap-chat/ava3-bg.webp"
-                 alt="avatar" class="message-avatar">
-            <div class="message-content">
-                <div class="message-bubble typing-indicator">
-                    <div class="typing-dots">
-                        <span></span>
-                        <span></span>
-                        <span></span>
-                    </div>
-                    <span>Naphtal is typing...</span>
-                </div>
-            </div>
-        `;
-
-        chatMessages.appendChild(typingContainer);
-        scrollToBottom();
-    }
-
-    function hideTypingIndicator() {
-        const typingElement = document.getElementById('typingIndicator');
-        if (typingElement) {
-            typingElement.remove();
-        }
-    }
-
-    function setLoadingState(loading) {
-        isAwaitingResponse = loading;
-        chatInput.disabled = loading;
-        sendButton.disabled = loading;
-
-        if (loading) {
-            sendButton.innerHTML = `
-                <div class="spinner-border spinner-border-sm" role="status" style="width: 16px; height: 16px;">
-                    <span class="visually-hidden">Loading...</span>
-                </div>
-            `;
-        } else {
-            sendButton.innerHTML = sendIcon;
-        }
-    }
-
-    function scrollToBottom() {
-        setTimeout(() => {
-            chatMessages.scrollTop = chatMessages.scrollHeight;
-        }, 10);
-    }
-
-    function getCookie(name) {
-        let cookieValue = null;
-        if (document.cookie && document.cookie !== '') {
-            const cookies = document.cookie.split(';');
-            for (let i = 0; i < cookies.length; i++) {
-                const cookie = cookies[i].trim();
-                if (cookie.substring(0, name.length + 1) === (name + '=')) {
-                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-                    break;
-                }
+        } catch {
+            if (reading !== controller) return;
+            if (deadline && Date.now() >= deadline) return finish();
+            announce('Connection interrupted. Reconnecting…');
+            delay = 7000;
+        } finally {
+            if (reading === controller) {
+                reading = null;
+                schedule(delay);
             }
         }
-        return cookieValue;
     }
 
-    // Handle window resize
-    window.addEventListener('resize', function() {
-        if (chatPopup.style.display === 'flex') {
-            setTimeout(() => {
-                scrollToBottom();
-            }, 100);
+    async function submit(closing) {
+        if (busy || !ready || (!closing && !input.value.trim())) return;
+        stopReading();
+        busy = true;
+        updateControls();
+        announce(closing ? 'Ending chat…' : 'Sending…');
+        try {
+            draftId ||= crypto.randomUUID?.() || Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
+            const data = await request(closing ? panel.dataset.close : panel.dataset.send,
+                closing ? {} : {message: input.value.trim(), request_id: draftId, restart},
+                new AbortController());
+            if (!data || data.closed) return finish();
+            input.value = '';
+            draftId = null;
+            resize();
+            announce('');
+            sync(data);
+        } catch (error) {
+            announce(error.name === 'Error' ? error.message : 'Couldn’t confirm delivery. Try again.', true);
+        } finally {
+            busy = false;
+            updateControls();
+            if (visible() && !form.hidden) input.focus({preventScroll: true});
+            schedule();
+        }
+    }
+
+    function start() {
+        ready = false;
+        ended.hidden = true;
+        confirmation.hidden = true;
+        updateControls();
+        if (restart) {
+            ready = true;
+            clock.textContent = 'New conversation';
+            updateControls();
+        } else refresh();
+    }
+
+    input.addEventListener('input', () => {
+        draftId = null;
+        resize();
+    });
+    input.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+            event.preventDefault();
+            form.requestSubmit();
         }
     });
-
-    // Handle orientation change on mobile
-    window.addEventListener('orientationchange', function() {
-        setTimeout(() => {
-            if (chatPopup.style.display === 'flex') {
-                scrollToBottom();
-            }
-        }, 500);
+    form.addEventListener('submit', event => {
+        event.preventDefault();
+        submit(false);
     });
-
-    // Close chat when clicking outside on mobile
-    document.addEventListener('click', function(e) {
-        if (window.innerWidth <= 768 && chatPopup.style.display === 'flex') {
-            if (!chatPopup.contains(e.target) && !chatButton.contains(e.target)) {
-                closeChat();
-            }
-        }
+    find('.chat-restart')?.addEventListener('click', () => {
+        restart = true;
+        start();
+        input.focus();
+        resize();
     });
-
-    // Prevent body scroll when chat is open on mobile
-    chatPopup.addEventListener('touchmove', function(e) {
-        e.stopPropagation();
+    panel.querySelectorAll('[data-prompt]').forEach(button => {
+        button.addEventListener('click', () => {
+            if (busy) return;
+            input.value = button.dataset.prompt;
+            draftId = null;
+            resize();
+            input.focus();
+        });
     });
-
-    // Global function for closing chat from header button
-    window.toggleChat = toggleChat;
-
-    // Keyboard shortcuts
-    document.addEventListener('keydown', function(e) {
-        // Escape to close chat
-        if (e.key === 'Escape' && chatPopup.style.display === 'flex') {
-            closeChat();
-        }
+    endButton.addEventListener('click', () => {
+        confirmation.hidden = false;
+        updateControls();
+        find('[data-cancel]').focus();
     });
-
-    // Clean up intervals when page is unloaded
-    window.addEventListener('beforeunload', function() {
-        if (replyCheckInterval) {
-            clearInterval(replyCheckInterval);
-        }
+    find('[data-cancel]').addEventListener('click', () => {
+        confirmation.hidden = true;
+        updateControls();
+        input.focus();
     });
+    find('[data-confirm]').addEventListener('click', () => submit(true));
 
-});
+    if (owner) {
+        start();
+    } else {
+        launcher.addEventListener('click', () => {
+            stopReading();
+            unread(false);
+            last = 0;
+            launcher.setAttribute('aria-expanded', 'true');
+            dialog.showModal();
+            if (ended.hidden) start();
+            else find('.chat-restart').focus();
+        });
+        find('.chat-dismiss').addEventListener('click', () => dialog.close());
+        dialog.addEventListener('click', event => {
+            if (event.target === dialog) dialog.close();
+        });
+        dialog.addEventListener('close', () => {
+            stopReading();
+            clearInterval(countdown);
+            log.replaceChildren();
+            if (chatId) schedule();
+            launcher.setAttribute('aria-expanded', 'false');
+            launcher.focus({preventScroll: true});
+        });
+    }
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) stopReading();
+        else refresh();
+    });
+    window.addEventListener('pagehide', () => {
+        stopReading();
+        clearInterval(countdown);
+        log.replaceChildren();
+        last = 0;
+    });
+    window.addEventListener('pageshow', event => {
+        if (event.persisted) refresh();
+    });
+})();
