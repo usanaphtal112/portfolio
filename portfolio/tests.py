@@ -39,7 +39,7 @@ class PortfolioTests(SimpleTestCase):
             "Data Analyst",
             "Analytics Engineer",
             "My services",
-            "Zipline",
+            "Python, SQL and Snowflake",
             "images/myprofile.png",
             "mailto:usanaphtal112@gmail.com",
         ):
