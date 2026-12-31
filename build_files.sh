@@ -10,6 +10,9 @@ else
     echo "pip3 is not installed"
 fi
 
+python3 -m venv .venv
+source .venv/bin/activate
+
 echo "Building Project Packages........"
 pip install -r requirements.txt
 
